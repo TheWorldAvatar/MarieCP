@@ -31,6 +31,7 @@ from mini_marie.warm_manifest import collect_atomic_specs_from_workflow
 from mini_marie.workflow_steps import apply_step_extract
 
 MANIFEST_PATH = Path(__file__).resolve().parent / "workflows" / "competency_suite.json"
+MC2696_MANIFEST_PATH = Path(__file__).resolve().parent / "workflows" / "competency_suite_mc2696.json"
 RUNS_DIR = Path(__file__).resolve().parent / "competency_runs"
 
 
@@ -514,7 +515,11 @@ def build_answer_digest(result: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def load_manifest() -> Dict[str, Any]:
-    return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    if MC2696_MANIFEST_PATH.is_file():
+        extra = json.loads(MC2696_MANIFEST_PATH.read_text(encoding="utf-8"))
+        manifest["workflows"] = manifest.get("workflows", []) + extra.get("workflows", [])
+    return manifest
 
 
 def load_workflow(workflow_id: str) -> Dict[str, Any]:

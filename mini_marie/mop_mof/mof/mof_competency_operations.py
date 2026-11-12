@@ -623,3 +623,10 @@ def run_competency_query_file(name: str, **params: str) -> List[Dict[str, Any]]:
     if "LIMIT" not in text.upper():
         text = text.rstrip() + f"\nLIMIT {COMPETENCY_RESULT_LIMIT}\n"
     return execute_sparql(text, timeout=180)
+
+
+# mc2696 Postgres overrides (MOFS_PREFER_POSTGRES=1)
+from mini_marie.mop_mof.mof.mc2696_competency import answer_mc2696_question  # noqa: E402
+from mini_marie.mop_mof.mof.mof_competency_backend import apply_postgres_overrides  # noqa: E402
+
+apply_postgres_overrides()

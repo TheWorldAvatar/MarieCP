@@ -26,6 +26,8 @@ MarieCP/
 
 See [mini_marie/README.md](mini_marie/README.md) for full documentation, quick start, and deployment.
 
+Local MOF aggregation Postgres (release 20261029, outside the repo): [mini_marie/mop_mof/README.md](mini_marie/mop_mof/README.md#local-mof-postgresql).
+
 ## Quick start
 
 ```bash

@@ -12,6 +12,8 @@ build/
 .conda-env/
 venv/
 .env
+configs/mof_postgres.env
+configs/demo_mofs_postgres.env
 
 # IDE / notebooks
 .idea/

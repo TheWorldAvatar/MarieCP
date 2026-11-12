@@ -22,6 +22,9 @@ def load_repo_env() -> None:
         demo_env = root / "configs" / f"{demo_name}.env"
         if demo_env.is_file():
             load_dotenv(demo_env, override=True)
+        mof_env = root / "configs" / "mof_postgres.env"
+        if mof_env.is_file():
+            load_dotenv(mof_env, override=False)
     except ImportError:
         pass
     _repo_env_loaded = True
@@ -66,7 +69,10 @@ def data_dir() -> Path:
         load_repo_env()
         override = os.environ.get("MINI_MARIE_DATA_DIR", "").strip()
     if override:
-        path = _normalize_data_path(Path(override))
+        path = Path(os.path.expanduser(override))
+        if not path.is_absolute():
+            path = repo_root() / path
+        path = _normalize_data_path(path)
     else:
         path = repo_root() / "data"
     path.mkdir(parents=True, exist_ok=True)

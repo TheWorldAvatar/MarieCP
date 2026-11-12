@@ -23,6 +23,11 @@ from mini_marie.cache_tiers import (
 )
 from mini_marie.mop_mof.mof import mof_competency_operations as co
 from mini_marie.mop_mof.mof.mof_operations import DEFAULT_SPARQL_ENDPOINT, execute_sparql
+from mini_marie.mop_mof.mof.mof_postgres import (
+    postgres_endpoint_label,
+    postgres_preferred,
+    postgres_skip_tool_cache,
+)
 from mini_marie.sparql_utils import RESIDUAL_TOOL, apply_sparql_limit, normalize_sparql
 
 DEFAULT_ONLINE_LIMIT = co.DEFAULT_ONLINE_PROBE_LIMIT
@@ -53,6 +58,7 @@ TOOL_REGISTRY: Dict[str, Callable[..., List[Dict[str, Any]]]] = {
     "get_nist_exp_adsorption_rows": co.get_nist_exp_adsorption_rows,
     "get_core_name_chemistry_rows": co.get_core_name_chemistry_rows,
     "get_tobassco_func_groups_by_mofid": co.get_tobassco_func_groups_by_mofid,
+    "answer_mc2696_question": co.answer_mc2696_question,
 }
 
 
@@ -590,6 +596,11 @@ def invoke_tool(
         "cache_key": None,
     }
 
+    if postgres_preferred() and postgres_skip_tool_cache() and mode != "offline":
+        use_cache = False
+        meta["data_source"] = "postgres"
+        meta["endpoint"] = postgres_endpoint_label()
+
     if use_cache:
         cached = ck_store.get(tool, args, tier)
         if cached is not None:
@@ -613,6 +624,13 @@ def invoke_tool(
     rows = fn(**call_args)
     elapsed_ms = round((time.perf_counter() - started) * 1000)
     status = "pass" if rows else "empty"
+    if postgres_preferred():
+        meta["data_source"] = "postgres"
+        meta["endpoint"] = postgres_endpoint_label()
+        meta.setdefault("from_cache", False)
+        if own_cache:
+            ck_store.close()
+        return rows, meta
     key = ck_store.put(
         tool,
         args,

@@ -1,0 +1,279 @@
+{
+  "id": "MOF_MC2696_SUITE",
+  "description": "mc2696 curated G01-G21 SQL contracts on local Postgres",
+  "workflows": [
+    {
+      "id": "MC2696_G01",
+      "question": "UiO-66 PLD by source and method",
+      "marie_legacy_id": "G01",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G01"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G02",
+      "question": "Materials with experimental ancestry and Cu",
+      "marie_legacy_id": "G02",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G02"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G03",
+      "question": "DUT-67 identifiers, sources, space groups and topology",
+      "marie_legacy_id": "G03",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G03"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G04",
+      "question": "ZIF-8 topology claims",
+      "marie_legacy_id": "G04",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G04"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G05",
+      "question": "Experimental-evidence pcu materials by method",
+      "marie_legacy_id": "G05",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G05"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G06",
+      "question": "Accessible surface area at least 2500 m2/g",
+      "marie_legacy_id": "G06",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G06"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G07",
+      "question": "Experimental-evidence Zr nodes and carboxylate linkers",
+      "marie_legacy_id": "G07",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G07"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G08",
+      "question": "Reported water-stability labels 3 or 4",
+      "marie_legacy_id": "G08",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G08"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G09",
+      "question": "Reported decomposition temperature above 400 C",
+      "marie_legacy_id": "G09",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G09"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G10",
+      "question": "CSD/CoRE2025 PLD on shared material groups",
+      "marie_legacy_id": "G10",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G10"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G11",
+      "question": "Highest ordinary Boyd CO2 uptake at 0.15 bar / 298 K",
+      "marie_legacy_id": "G11",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G11"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G12",
+      "question": "Linked NIST CO2 curves for DUT-67",
+      "marie_legacy_id": "G12",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G12"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G13",
+      "question": "Material population by provenance evidence",
+      "marie_legacy_id": "G13",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G13"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G14",
+      "question": "Linked synthesis procedures for ZIF-8",
+      "marie_legacy_id": "G14",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G14"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G15",
+      "question": "Park aqueous low-temperature procedures",
+      "marie_legacy_id": "G15",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G15"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G16",
+      "question": "Provider mixture uptake rankings by source and scenario",
+      "marie_legacy_id": "G16",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G16"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G17",
+      "question": "Readiness for measured/simulated CO2 comparison",
+      "marie_legacy_id": "G17",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G17"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G18",
+      "question": "Boyd pore/uptake pairs for correlation",
+      "marie_legacy_id": "G18",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G18"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G19",
+      "question": "MOF-5 / IRMOF-1 source, property and curve profile",
+      "marie_legacy_id": "G19",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G19"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G20",
+      "question": "HKUST-1 and hypothetical analogues: pore diameters",
+      "marie_legacy_id": "G20",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G20"
+          }
+        }
+      ]
+    },
+    {
+      "id": "MC2696_G21",
+      "question": "Pore diameter order consistency",
+      "marie_legacy_id": "G21",
+      "steps": [
+        {
+          "tool": "answer_mc2696_question",
+          "args": {
+            "question_id": "G21"
+          }
+        }
+      ]
+    }
+  ]
+}

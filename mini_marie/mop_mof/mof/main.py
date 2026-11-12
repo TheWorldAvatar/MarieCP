@@ -14,6 +14,10 @@ from functools import wraps
 
 from fastmcp import FastMCP
 
+from mini_marie.cache_paths import load_repo_env
+
+load_repo_env()
+
 from mini_marie.mop_mof.mof.workflow_mcp import (
     MCP_ONLINE_LIMIT,
     list_workflows_text,
@@ -25,6 +29,8 @@ from mini_marie.mop_mof.mof.competency_workflow_mcp import (
     replay_competency_offline as replay_mof_competency_offline,
     run_competency_online as run_mof_competency_online,
 )
+from mini_marie.mop_mof.mof.mof_postgres import postgres_preferred
+from mini_marie.mop_mof.mof import mof_atomic
 from mini_marie.mop_mof.mof import mof_competency_operations as competency
 from mini_marie.mop_mof.mof.mof_operations import (
     format_results_as_tsv,
@@ -90,8 +96,24 @@ mcp = FastMCP(name="mof-twa")
 @mcp.prompt(name="instruction")
 def instruction_prompt():
     return (
-        "You can query the OntoMOFs TWA (~850k MOFs) via SPARQL-backed tools.\n\n"
-        "**Endpoint:** http://68.183.227.15:3840/ontop/sparql/\n"
+        "Query the MOF corpus with generic atomic tools. With MOFS_PREFER_POSTGRES=1 these "
+        "read the local PostgreSQL database. Each call returns a small probe sample (limit). "
+        "Do not ask for the full corpus in the probe. Full-scale replay of the same calls "
+        "happens outside the chat.\n\n"
+        "Atomic tools: search_materials, query_geometry, query_elements, query_topology, "
+        "query_chemistry, query_crystal, query_synthesis, query_adsorption, query_isotherms, "
+        "query_observations, summarize_adsorption, summarize_observations, "
+        "summarize_synthesis, summarize_geometry, compare_sources, correlate_adsorption_geometry, "
+        "query_publications, summarize_shared_materials.\n"
+        "For a count, a maximum, or a per-source breakdown, use summarize_adsorption or "
+        "summarize_observations. Experimental accessible surface area is counted on CoRE "
+        "unless a source is named; match_count is distinct materials, and per-source counts overlap. "
+        "summarize_shared_materials joins two facets, such as isotherms from nist with chemistry from core. "
+        "get_source_database_stats is the corpus size of each source. "
+        "compare_sources pairs one geometry field across two sources. "
+        "Pass value_unit=C when a temperature threshold is in Celsius. "
+        "Put pressure and temperature in the scenario string; min_mmol_g is uptake, not pressure. "
+        "Compose filters yourself. Do not use a prewritten competency workflow.\n\n"
         "**Prefix:** mofs: <https://www.theworldavatar.com/kg/ontomofs_vkg/>\n\n"
         "**Corpus tools:**\n"
         "1. get_mof_total_count - total MOF count\n"
@@ -156,12 +178,16 @@ def _tsv_or_message(
 @mof_twa_tool_logger
 @mcp.tool(name="get_mof_total_count", description="Total number of MOFs in the OntoMOFs TWA")
 async def get_mof_total_count_tool() -> str:
+    if postgres_preferred():
+        return mof_atomic.get_mof_total_count()
     return _tsv_or_message(get_mof_total_count(), "No MOF count returned")
 
 
 @mof_twa_tool_logger
 @mcp.tool(name="get_source_database_stats", description="MOF counts grouped by source database")
 async def get_source_database_stats_tool() -> str:
+    if postgres_preferred():
+        return mof_atomic.get_source_database_stats()
     return _tsv_or_message(get_source_database_stats(), "No source database stats found")
 
 
@@ -248,6 +274,8 @@ async def get_tobassco_mofs_by_metal_node_tool(metal_smiles: str) -> str:
     description="Top MOFs from a named source database (exact match on hasSourcedb)",
 )
 async def get_mofs_by_sourcedb_tool(source_db: str) -> str:
+    if postgres_preferred():
+        return mof_atomic.get_mofs_by_sourcedb(source_db)
     results = get_mofs_by_sourcedb(source_db)
     return _tsv_or_message(results, f"No MOFs found for source database: {source_db}")
 
@@ -321,6 +349,8 @@ async def get_mof_identity_by_name_tool(mof_name: str) -> str:
 @mof_twa_tool_logger
 @mcp.tool(name="get_linkers_by_mof_name", description="Linker SMILES for a named MOF (e.g. HKUST-1)")
 async def get_linkers_by_mof_name_tool(mof_name: str) -> str:
+    if postgres_preferred():
+        return mof_atomic.query_chemistry(name=mof_name, role="linker")
     return _competency_tsv(
         competency.get_linkers_by_mof_name(mof_name, limit=MCP_ONLINE_LIMIT),
         f"No linkers for {mof_name}",
@@ -330,6 +360,8 @@ async def get_linkers_by_mof_name_tool(mof_name: str) -> str:
 @mof_twa_tool_logger
 @mcp.tool(name="get_publications_by_mof_name", description="Reference DOIs for MOFs matching a name fragment")
 async def get_publications_by_mof_name_tool(mof_name: str) -> str:
+    if postgres_preferred():
+        return mof_atomic.query_publications(name=mof_name)
     return _competency_tsv(
         competency.get_publications_by_mof_name(mof_name, limit=MCP_ONLINE_LIMIT),
         f"No DOIs for {mof_name}",
@@ -345,6 +377,8 @@ async def get_mofs_with_same_topology_as_tool(
     reference_name: str,
     count_only: bool = False,
 ) -> str:
+    if postgres_preferred():
+        return mof_atomic.topology_peers(reference_name)
     return _competency_tsv(
         competency.get_mofs_with_same_topology_as(
             reference_name, count_only=count_only, limit=MCP_ONLINE_LIMIT
@@ -356,6 +390,8 @@ async def get_mofs_with_same_topology_as_tool(
 @mof_twa_tool_logger
 @mcp.tool(name="count_hypothetical_same_topology_as", description="Count non-experimental MOFs sharing topology with named MOF")
 async def count_hypothetical_same_topology_as_tool(reference_name: str) -> str:
+    if postgres_preferred():
+        return mof_atomic.topology_peers(reference_name, hypothetical_only=True)
     return _competency_tsv(
         competency.count_hypothetical_same_topology_as(reference_name),
         f"No count for {reference_name}",
@@ -365,6 +401,8 @@ async def count_hypothetical_same_topology_as_tool(reference_name: str) -> str:
 @mof_twa_tool_logger
 @mcp.tool(name="count_experimental_by_topology", description="Count experimental MOFs with given RCSR topology (e.g. pcu)")
 async def count_experimental_by_topology_tool(topology: str) -> str:
+    if postgres_preferred():
+        return mof_atomic.count_experimental_by_topology(topology)
     return _competency_tsv(
         competency.count_experimental_by_topology(topology),
         f"No experimental MOFs for topology {topology}",
@@ -374,12 +412,21 @@ async def count_experimental_by_topology_tool(topology: str) -> str:
 @mof_twa_tool_logger
 @mcp.tool(name="get_pore_metrics_by_mof_name", description="Max LCD and avg PLD/density/ASA for a MOF name")
 async def get_pore_metrics_by_mof_name_tool(mof_name: str) -> str:
+    if postgres_preferred():
+        return (
+            mof_atomic.query_geometry(name=mof_name, aggregate=True)
+            + mof_atomic.summarize_observations("crystal density", name=mof_name)
+        )
     return _competency_tsv(competency.get_pore_metrics_by_mof_name(mof_name), f"No pore metrics for {mof_name}")
 
 
 @mof_twa_tool_logger
 @mcp.tool(name="get_asa_by_mof_name", description="Accessible surface area (hasASA) per source for a MOF name")
 async def get_asa_by_mof_name_tool(mof_name: str) -> str:
+    if postgres_preferred():
+        return mof_atomic.summarize_observations(
+            "accessible surface area", name=mof_name, value_unit="m^2/g"
+        )
     return _competency_tsv(
         competency.get_asa_by_mof_name(mof_name, limit=MCP_ONLINE_LIMIT),
         f"No ASA for {mof_name}",
@@ -398,6 +445,8 @@ async def get_mofs_by_gsa_min_tool(min_gsa: float = 2500) -> str:
 @mof_twa_tool_logger
 @mcp.tool(name="get_mofs_by_lcd_max", description="MOFs with largest cavity diameter below max_lcd_angstrom")
 async def get_mofs_by_lcd_max_tool(max_lcd_angstrom: float = 20) -> str:
+    if postgres_preferred():
+        return mof_atomic.query_geometry(max_lcd=max_lcd_angstrom, aggregate=True)
     return _competency_tsv(
         competency.get_mofs_by_lcd_max(max_lcd_angstrom, limit=MCP_ONLINE_LIMIT),
         f"No MOFs with LCD < {max_lcd_angstrom}",
@@ -407,6 +456,8 @@ async def get_mofs_by_lcd_max_tool(max_lcd_angstrom: float = 20) -> str:
 @mof_twa_tool_logger
 @mcp.tool(name="get_top_synthesis_solvents", description="Top synthesis solvents excluding DMF/DMA/HF by default")
 async def get_top_synthesis_solvents_tool(exclude: str = "DMF,DMA,HF") -> str:
+    if postgres_preferred():
+        return mof_atomic.summarize_synthesis(group="solvent", solvent_excludes=exclude)
     return _competency_tsv(
         competency.get_top_synthesis_solvents(exclude=exclude, limit=MCP_ONLINE_LIMIT),
         "No solvent data",
@@ -430,6 +481,8 @@ async def get_mofs_by_metal_and_linker_tool(
 @mof_twa_tool_logger
 @mcp.tool(name="get_mofs_by_topology_all_sources", description="MOFs with topology across all source databases")
 async def get_mofs_by_topology_all_sources_tool(topology: str) -> str:
+    if postgres_preferred():
+        return mof_atomic.query_topology(topology=topology, by_method=True)
     return _competency_tsv(
         competency.get_mofs_by_topology_all_sources(topology, limit=MCP_ONLINE_LIMIT),
         f"No MOFs for topology {topology}",
@@ -530,8 +583,406 @@ async def replay_workflow_offline_tool(
 
 @mof_twa_tool_logger
 @mcp.tool(
+    name="search_materials",
+    description=(
+        "Find MOF material ids by name or alias. "
+        "by_source=true counts entries and materials per source for exact aliases. "
+        "Pass several aliases separated by commas when they name one framework."
+    ),
+)
+async def search_materials_tool(name: str, by_source: bool = False, limit: int = 10) -> str:
+    return mof_atomic.search_materials(name, by_source=by_source, limit=limit)
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="query_geometry",
+    description=(
+        "Calculated pore-geometry profiles (PLD, LCD, LFPD, pore volume). "
+        "Filter by name, source, min_surface_area, max_lcd. "
+        "Set aggregate=true for a mean and variance per source and method. "
+        "Gravimetric surface area in m^2/g is an observation, not this profile table."
+    ),
+)
+async def query_geometry_tool(
+    name: str = "",
+    source: str = "",
+    min_surface_area: float = -1,
+    max_lcd: float = -1,
+    aggregate: bool = False,
+    limit: int = 10,
+) -> str:
+    return mof_atomic.query_geometry(
+        name=name,
+        source=source,
+        min_surface_area=min_surface_area,
+        max_lcd=max_lcd,
+        aggregate=aggregate,
+        limit=limit,
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="query_elements",
+    description=(
+        "Materials containing an element. match_count is the number of materials. "
+        "Set by_source=true only when the question asks for a per-source split. "
+        "Set experimental_only=true when the question says experimental. "
+        "source=core limits the count to CoRE 2019 and CoRE 2025. "
+        "match_count is distinct materials; do not add the per-source column."
+    ),
+)
+async def query_elements_tool(
+    element: str,
+    experimental_only: bool = False,
+    by_source: bool = False,
+    source: str = "",
+    limit: int = 10,
+) -> str:
+    return mof_atomic.query_elements(
+        element,
+        experimental_only=experimental_only,
+        by_source=by_source,
+        source=source,
+        limit=limit,
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="query_topology",
+    description=(
+        "Topology claims. Filter by material name and/or topology. "
+        "A topology without by_method still leads with material counts by source and method. "
+        "Do not add those counts across methods."
+    ),
+)
+async def query_topology_tool(
+    name: str = "",
+    topology: str = "",
+    experimental_only: bool = False,
+    by_method: bool = False,
+    limit: int = 10,
+) -> str:
+    return mof_atomic.query_topology(
+        name=name,
+        topology=topology,
+        experimental_only=experimental_only,
+        by_method=by_method,
+        limit=limit,
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="query_chemistry",
+    description=(
+        "Node or linker SMILES. smiles_contains matches the node when linker_contains is also set; "
+        "both fragments must belong to the same decomposition. "
+        "match_count is the number of materials. "
+        "c(=o)o and [Zr] match the usual SMILES spellings. "
+        "Set experimental_only=true when the question says experimental."
+    ),
+)
+async def query_chemistry_tool(
+    name: str = "",
+    role: str = "",
+    smiles_contains: str = "",
+    linker_contains: str = "",
+    element: str = "",
+    experimental_only: bool = False,
+    limit: int = 10,
+) -> str:
+    return mof_atomic.query_chemistry(
+        name=name,
+        role=role,
+        smiles_contains=smiles_contains,
+        linker_contains=linker_contains,
+        element=element,
+        experimental_only=experimental_only,
+        limit=limit,
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(name="query_crystal", description="Crystal claims such as space group for a named material.")
+async def query_crystal_tool(name: str, limit: int = 10) -> str:
+    return mof_atomic.query_crystal(name, limit=limit)
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="query_synthesis",
+    description=(
+        "Synthesis procedures for a material, including temperature in K, solvents, and DOI. "
+        "For a count of procedures, or the most common solvents, use summarize_synthesis."
+    ),
+)
+async def query_synthesis_tool(
+    name: str = "",
+    solvent_contains: str = "",
+    solvent_excludes: str = "",
+    source: str = "",
+    min_temperature: float = -1,
+    max_temperature: float = -1,
+    value_unit: str = "",
+    limit: int = 10,
+) -> str:
+    return mof_atomic.query_synthesis(
+        name=name,
+        solvent_contains=solvent_contains,
+        solvent_excludes=solvent_excludes,
+        source=source,
+        min_temperature=min_temperature,
+        max_temperature=max_temperature,
+        value_unit=value_unit,
+        limit=limit,
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="query_adsorption",
+    description=(
+        "Adsorption values in mmol/g, ranked high to low. "
+        "Put pressure and temperature in scenario, for example 0.15 bar 298 K. "
+        "min_mmol_g is an uptake floor, not a pressure. "
+        "For a maximum or a count per source, use summarize_adsorption."
+    ),
+)
+async def query_adsorption_tool(
+    name: str = "",
+    scenario: str = "",
+    min_mmol_g: float = -1,
+    source: str = "",
+    limit: int = 10,
+) -> str:
+    return mof_atomic.query_adsorption(
+        name=name, scenario=scenario, min_mmol_g=min_mmol_g, source=source, limit=limit
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="query_isotherms",
+    description="Isotherm curves linked to materials. Filter by name, source, and gas.",
+)
+async def query_isotherms_tool(
+    name: str = "",
+    source: str = "",
+    gas: str = "",
+    limit: int = 10,
+) -> str:
+    return mof_atomic.query_isotherms(name=name, source=source, gas=gas, limit=limit)
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="query_observations",
+    description=(
+        "Scalar observation rows such as stability labels and temperatures. "
+        "Temperatures are stored in K; pass value_unit=C when min_value is in Celsius. "
+        "For a count by source and method, use summarize_observations."
+    ),
+)
+async def query_observations_tool(
+    name: str = "",
+    property_name: str = "",
+    min_value: float = -1,
+    value_unit: str = "",
+    limit: int = 10,
+) -> str:
+    return mof_atomic.query_observations(
+        name=name,
+        property_name=property_name,
+        min_value=min_value,
+        limit=limit,
+        value_unit=value_unit,
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="summarize_observations",
+    description=(
+        "Count materials for one stored property, grouped by source and method. "
+        "Use this when the question asks how many. "
+        "property_name is a label such as accessible surface area or decomposition temperature. "
+        "value_unit is the unit of min_value, such as m^2/g, or C when the threshold is in Celsius. "
+        "experimental_only keeps experimental materials. source limits the database."
+    ),
+)
+async def summarize_observations_tool(
+    property_name: str,
+    min_value: float = -1,
+    value_unit: str = "",
+    experimental_only: bool = False,
+    source: str = "",
+    limit: int = 10,
+) -> str:
+    return mof_atomic.summarize_observations(
+        property_name=property_name,
+        min_value=min_value,
+        value_unit=value_unit,
+        experimental_only=experimental_only,
+        source=source,
+        limit=limit,
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="summarize_adsorption",
+    description=(
+        "Adsorption summary grouped by source, scenario, and experimental/hypothetical class. "
+        "Returns the material count, the maximum mmol/g, the material id at that maximum, "
+        "and how many materials meet min_mmol_g. "
+        "min_mmol_g is an uptake threshold, not a pressure. "
+        "name is a MOF such as UiO-66. Put a database or conditions, such as Boyd-Woo or "
+        "0.15 bar 298 K or CO2/N2, in scenario."
+    ),
+)
+async def summarize_adsorption_tool(
+    scenario: str = "",
+    min_mmol_g: float = -1,
+    name: str = "",
+    limit: int = 10,
+) -> str:
+    return mof_atomic.summarize_adsorption(
+        scenario=scenario, min_mmol_g=min_mmol_g, name=name, limit=limit
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="compare_sources",
+    description=(
+        "Compare one geometry field for materials that have a value in two sources. "
+        "field is pld, lcd, lfpd, surface_area, pore_volume, or void_fraction. "
+        "Returns the mean per material, source, and method."
+    ),
+)
+async def compare_sources_tool(
+    field: str,
+    source_a: str,
+    source_b: str,
+    limit: int = 10,
+) -> str:
+    return mof_atomic.compare_sources(field=field, source_a=source_a, source_b=source_b, limit=limit)
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="summarize_synthesis",
+    description=(
+        "Count synthesis procedures and papers, or rank solvents when group=solvent. "
+        "solvent_excludes is a comma-separated list. "
+        "Pass value_unit=C when the temperature bounds are in Celsius. "
+        "source is a database label such as park."
+    ),
+)
+async def summarize_synthesis_tool(
+    name: str = "",
+    solvent_contains: str = "",
+    solvent_excludes: str = "",
+    source: str = "",
+    min_temperature: float = -1,
+    max_temperature: float = -1,
+    value_unit: str = "",
+    group: str = "",
+    limit: int = 10,
+) -> str:
+    return mof_atomic.summarize_synthesis(
+        name=name,
+        solvent_contains=solvent_contains,
+        solvent_excludes=solvent_excludes,
+        source=source,
+        min_temperature=min_temperature,
+        max_temperature=max_temperature,
+        value_unit=value_unit,
+        group=group,
+        limit=limit,
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="summarize_geometry",
+    description=(
+        "Count pore-geometry profiles whose diameters are out of order. "
+        "The physical order is pore-limiting diameter, then largest free path, then largest cavity. "
+        "tolerance is the allowed difference in angstroms."
+    ),
+)
+async def summarize_geometry_tool(check: str = "diameter_order", tolerance: float = 0.001, limit: int = 10) -> str:
+    return mof_atomic.summarize_geometry(check=check, tolerance=tolerance, limit=limit)
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="correlate_adsorption_geometry",
+    description=(
+        "Spearman rank correlation between pore-geometry fields and one adsorption scenario. "
+        "Put pressure and temperature in scenario. "
+        "Optional source and geometry method narrow the join. "
+        "Omit field to return every pore metric in one call."
+    ),
+)
+async def correlate_adsorption_geometry_tool(
+    scenario: str,
+    source: str = "",
+    method: str = "",
+    field: str = "",
+) -> str:
+    return mof_atomic.correlate_adsorption_geometry(
+        scenario=scenario, source=source, method=method, field=field
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="query_publications",
+    description=(
+        "DOIs for a named material from reference claims, synthesis procedures, and isotherms. "
+        "A hyphenated name with no exact alias also tries the compact form."
+    ),
+)
+async def query_publications_tool(name: str, limit: int = 10) -> str:
+    return mof_atomic.query_publications(name=name, limit=limit)
+
+
+@mof_twa_tool_logger
+@mcp.tool(
+    name="summarize_shared_materials",
+    description=(
+        "Count materials present in two facets, and return a short sample. "
+        "Facets are isotherms, chemistry, adsorption, or observations. "
+        "Use this for a join, such as NIST isotherms with CoRE chemistry. "
+        "Do not retrieve each side separately. "
+        "left_source and right_source take source codes; source=core means CoRE 2019 and CoRE 2025."
+    ),
+)
+async def summarize_shared_materials_tool(
+    left: str,
+    right: str,
+    left_source: str = "",
+    right_source: str = "",
+    limit: int = 10,
+) -> str:
+    return mof_atomic.summarize_shared_materials(
+        left=left,
+        right=right,
+        left_source=left_source,
+        right_source=right_source,
+        limit=limit,
+    )
+
+
+@mof_twa_tool_logger
+@mcp.tool(
     name="list_competency_workflows",
-    description="List MOF competency workflows from CompetencyQs.md (workflow_id + question)",
+    description="List MOF competency workflows (legacy CQ suite + mc2696 G01–G21)",
 )
 async def list_competency_workflows_tool() -> str:
     return list_competency_workflows_text()

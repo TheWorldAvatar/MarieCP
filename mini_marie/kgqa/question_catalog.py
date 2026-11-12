@@ -67,8 +67,9 @@ def _chemistry_mcp_from_workflow(wf: Dict[str, Any]) -> List[str]:
 
 
 def _load_mof_entries() -> List[CatalogEntry]:
-    path = _repo_root() / "mini_marie" / "mop_mof" / "mof" / "workflows" / "competency_suite.json"
-    manifest = _read_json(path) or {}
+    from mini_marie.mop_mof.mof.competency_workflow_engine import load_manifest
+
+    manifest = load_manifest()
     out: List[CatalogEntry] = []
     for wf in manifest.get("workflows") or []:
         q = wf.get("question") or wf.get("title") or wf.get("id", "")

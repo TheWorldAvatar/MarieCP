@@ -6,6 +6,7 @@ tools and keep their sessions alive for the whole run.
 from __future__ import annotations
 
 import asyncio
+import os
 from contextlib import AsyncExitStack
 from typing import Any, Dict, List, Tuple, Optional, Callable
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
@@ -191,6 +192,12 @@ class BaseAgent:
         except Exception:
             # If sanitization fails for any reason, fall back to the raw config.
             pass
+
+        # Stdio servers otherwise start with only PATH, which drops Windows
+        # system variables and the probe-session id set by the caller.
+        for cfg in (server_cfg or {}).values():
+            if cfg.get("command") and not cfg.get("env"):
+                cfg["env"] = {k: v for k, v in os.environ.items() if isinstance(v, str)}
 
         # 2️⃣ Docker check (non-fatal)
         #
