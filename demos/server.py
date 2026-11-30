@@ -144,6 +144,12 @@ def _qa_handler():
     question = (body.get("question") or "").strip()
     if not question:
         return jsonify({"detail": "Field required: question"}), 422
+    from demos.mof_checked_answers import attach_web_search, lookup_checked_mof_answer
+
+    checked = lookup_checked_mof_answer(question)
+    if checked is not None:
+        checked = _run_async(attach_web_search(question, checked))
+        return jsonify(checked)
     qa_domain = body.get("qa_domain")
     model = os.environ.get("DEMO_LLM_MODEL", "gpt-4o")
     try:
@@ -154,6 +160,8 @@ def _qa_handler():
                 model_name=model,
             )
         )
+        if not (payload.get("metadata") or {}).get("web_search"):
+            payload = _run_async(attach_web_search(question, payload))
         return jsonify(payload)
     except Exception as exc:
         return jsonify({"detail": str(exc)}), 500
