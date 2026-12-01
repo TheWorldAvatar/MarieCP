@@ -94,6 +94,30 @@ UI Components
 ------------------------------
 */
 
+function publicWording(text) {
+    return String(text || "")
+        .replace(/knowledge graphs/gi, "the data")
+        .replace(/knowledge graph/gi, "the data")
+        .replace(/\bKG\b/g, "the data")
+}
+
+const qaInsightContainer = (function () {
+    const elem = document.getElementById("qa-insight-container")
+    return {
+        reset() {
+            if (elem) {
+                elem.replaceChildren()
+            }
+        },
+        render(narrative) {
+            this.reset()
+            if (narrative && elem && window.MarieRichTable) {
+                MarieRichTable.renderInsightCard(publicWording(narrative), elem)
+            }
+        },
+    }
+})()
+
 function renderDataTable(vars, bindings, parentElem, id) {
     let tableId = id + "-table"
     let content = `<table id=${tableId} class='table table-striped table-bordered' style='width: 100%;'><thead><tr>`
@@ -316,7 +340,12 @@ const qaMetadataContainer = (function () {
         },
 
         render(metadata) {
-            displayQaSteps(metadata["steps"])
+            const steps = (metadata && metadata["steps"]) || []
+            if (!steps.length) {
+                elem.style.display = "none"
+                return
+            }
+            displayQaSteps(steps)
             elem.style.display = "block"
         },
     }
@@ -332,20 +361,19 @@ const qaDataContainer = (function () {
         },
 
         render(data) {
-            data.forEach((item, i) => {
-                item_type = item["type"]
-                id = `data-item-${i}`
-                if (item_type === "table") {
-                    renderDataTable(vars = item["vars"], bindings = item["bindings"], parentElem = elem, id = id)
-                } else if (item_type === "scatter_plot") {
-                    renderScatterPlot(title = item["title"], traces = item["traces"], parentElem = elem, id = id)
-                } else if (item_type === "map") {
-                    renderMap(title = item["title"], wktText = item["wkt_crs84"], parentElem = elem, id = id)
-                } else {
-                    console.log("Unexpected data item: ", item)
+            (data || []).forEach((item, i) => {
+                const itemType = item["type"]
+                const id = `data-item-${i}`
+                if (itemType === "table" && window.MarieRichTable) {
+                    MarieRichTable.renderRichDataTable(item, elem, id)
+                } else if (itemType === "table") {
+                    renderDataTable(item["vars"] || item["columns"] || [], item["bindings"] || item["data"] || [], elem, id)
+                } else if (itemType === "scatter_plot") {
+                    renderScatterPlot(item["title"], item["traces"], elem, id)
+                } else if (itemType === "map") {
+                    renderMap(item["title"], item["wkt_crs84"], elem, id)
                 }
             })
-
             elem.style.display = "block"
         }
     }
@@ -506,6 +534,7 @@ async function askQuestion() {
 
     errorContainer.reset()
     qaMetadataContainer.reset()
+    qaInsightContainer.reset()
     qaDataContainer.reset()
     chatbotResponseCard.reset()
 
@@ -513,8 +542,14 @@ async function askQuestion() {
         const results = await fetchQa(question)
         qaMetadataContainer.render(results["metadata"])
         resultSection.style.display = "block"
+        const narrative = publicWording(results["narrative"] || "")
+        if (narrative && window.MarieRichTable) {
+            qaInsightContainer.render(narrative)
+        }
         qaDataContainer.render(results["data"])
-        chatbotResponseCard.render(question, results["data"])
+        if (!narrative) {
+            chatbotResponseCard.render(question, results["data"])
+        }
     } catch (error) {
         console.log(error.toString())
         if (error instanceof HttpError) {
@@ -534,3 +569,31 @@ async function askQuestion() {
         chatbotResponseCard.hideChatbotSpinner()
     }
 }
+
+function setupQuestionPicker() {
+    const select = document.getElementById("question-select")
+    const featured = document.getElementById("featured-question")
+    if (!select || !featured) {
+        return
+    }
+    const options = Array.from(select.querySelectorAll("option")).filter((option) => option.value)
+    if (!options.length) {
+        return
+    }
+    const choice = options[Math.floor(Math.random() * options.length)]
+    featured.textContent = choice.value
+    featured.addEventListener("click", () => {
+        inputField.populateInputText(featured.textContent)
+        askQuestion()
+    })
+    select.addEventListener("change", () => {
+        if (!select.value) {
+            return
+        }
+        inputField.populateInputText(select.value)
+        select.value = ""
+        askQuestion()
+    })
+}
+
+setupQuestionPicker()

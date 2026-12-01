@@ -59,7 +59,17 @@ TOOL_REGISTRY: Dict[str, Callable[..., List[Dict[str, Any]]]] = {
     "get_core_name_chemistry_rows": co.get_core_name_chemistry_rows,
     "get_tobassco_func_groups_by_mofid": co.get_tobassco_func_groups_by_mofid,
     "answer_mc2696_question": co.answer_mc2696_question,
+    "answer_joined_part": None,  # filled just below to keep import order local
 }
+
+
+def _register_joined_tool() -> None:
+    from mini_marie.mop_mof.mof.joined_competency import answer_joined_part
+
+    TOOL_REGISTRY["answer_joined_part"] = answer_joined_part
+
+
+_register_joined_tool()
 
 
 from mini_marie.cache_paths import mini_marie_cache_root
@@ -569,6 +579,7 @@ def invoke_tool(
     if fn is None:
         raise ValueError(f"Unknown competency tool: {tool}")
 
+    local_sql = tool == "answer_joined_part" and postgres_preferred()
     if mode == "offline":
         tier = TIER_FULL
         sparql_limit: Optional[int] = None
@@ -612,7 +623,7 @@ def invoke_tool(
                 ck_store.close()
             return cached, meta
 
-    if not allow_remote or mode == "offline":
+    if (not allow_remote or mode == "offline") and not local_sql:
         if own_cache:
             ck_store.close()
         raise CacheMissError(

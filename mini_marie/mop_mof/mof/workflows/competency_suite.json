@@ -1,323 +1,1858 @@
 {
-  "id": "MOF_COMPETENCY_SUITE",
-  "description": "Human-made competency questions (CompetencyQs.md) as cached atomic workflows",
+  "id": "MOF_JOINED_COMPETENCY",
+  "description": "Joined MOF competency questions from questions_groups.csv except G10. Each workflow runs the reviewed SQL on the open PostgreSQL database. G10 is omitted because it needs CSD geometry on the same framework.",
   "online_limit": 10,
   "offline_cap": 500000,
   "workflows": [
     {
-      "id": "CQ01_PLD_UIO66",
+      "id": "G01",
       "question": "What are the average and variance of the pore limiting diameter for UiO-66?",
-      "steps": [{ "tool": "get_pld_stats_by_mof_name", "args": { "mof_name": "UiO-66" } }]
-    },
-    {
-      "id": "CQ02_ZN_SOURCES",
-      "question": "Which Zn-containing MOFs are available, grouped by source database?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "All current sources; profiles, not unique structures. Exact normalized alias; no pooling of methods. Population variance. Name-linked profiles differ from historical direct-name/refcode selection; no pooled-method average.",
       "steps": [
         {
-          "tool": "get_mofs_by_metal",
-          "args": { "metal": "Zn", "list_sources": true }
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G01",
+            "part": "main"
+          }
         }
       ]
     },
     {
-      "id": "CQ02B_ZN_CORE_FILTER",
-      "question": "Which Zn-containing MOFs come from CoRE databases, and how do their source statistics compare with all Zn MOFs?",
-      "metal": "Zn",
-      "db_substring": "core",
+      "id": "G03",
+      "question": "What identifiers, sources, space groups and topologies are recorded for DUT-67?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "Source-record claims. ask.py also returns identifiers, source coverage and method-labelled topology. Missing output means no mapped evidence, not proof of absence. Named profile spans linked frameworks and source claims; it does not select one definitive crystal.",
       "steps": [
         {
-          "id": "list_zn_mofs",
-          "tool": "get_mofs_by_metal",
-          "args": { "metal": "$metal" },
-          "extract": { "zn_pool": { "pick": "all_rows" } }
-        },
-        {
-          "id": "filter_core",
-          "type": "transform",
-          "transform": "filter_rows",
-          "name": "core_database_filter",
-          "input_variable": "zn_pool",
-          "output_variable": "core_zn_rows",
-          "filters": [
-            { "field": "sourcedb", "op": "icontains", "value": "$db_substring" }
-          ]
-        },
-        {
-          "id": "zn_source_stats",
-          "tool": "get_mofs_by_metal",
-          "args": { "metal": "$metal", "list_sources": true },
-          "extract": { "zn_source_stats": { "pick": "all_rows" } }
-        }
-      ],
-      "final_summary": "CoRE-filtered Zn MOF rows=$core_zn_rows (pool size after filter); all Zn source stats=$zn_source_stats"
-    },
-    {
-      "id": "CQ02C_ZN_CORE_GROUP_RESIDUAL",
-      "question": "Among Zn-containing MOFs from CoRE databases, how many come from each source database, and how does that compare with the total MOF count?",
-      "metal": "Zn",
-      "db_substring": "core",
-      "steps": [
-        {
-          "tool": "get_mofs_by_metal",
-          "args": { "metal": "$metal" },
-          "extract": { "zn_pool": { "pick": "all_rows" } }
-        },
-        {
-          "type": "transform",
-          "transform": "filter_rows",
-          "input_variable": "zn_pool",
-          "output_variable": "core_zn_rows",
-          "filters": [
-            { "field": "sourcedb", "op": "icontains", "value": "$db_substring" }
-          ]
-        },
-        {
-          "type": "transform",
-          "transform": "group_aggregate",
-          "name": "count_by_source",
-          "input_variable": "core_zn_rows",
-          "output_variable": "core_zn_by_source",
-          "group_by": ["sourcedb"],
-          "aggregations": [
-            { "op": "count_distinct", "field": "mof", "as": "count" }
-          ],
-          "order_by": { "field": "count", "order": "desc" }
-        },
-        {
-          "type": "sparql",
-          "name": "total_mof_count",
-          "offline_only": true,
-          "query": "PREFIX mofs: <https://www.theworldavatar.com/kg/ontomofs_vkg/>\nSELECT (COUNT(DISTINCT ?mof) AS ?count) WHERE { ?mof a mofs:MetalOrganicFramework . }",
-          "extract": { "total_mof_count": { "pick": "row_field", "field": "count", "index": 0 } }
-        }
-      ],
-      "final_summary": "CoRE Zn groups=$core_zn_by_source; corpus MOF count=$total_mof_count"
-    },
-    {
-      "id": "CQ03_CU_EXPERIMENTAL",
-      "question": "How many experimental Cu-containing MOFs are recorded?",
-      "steps": [
-        {
-          "tool": "get_mofs_by_metal",
-          "args": { "metal": "Cu", "count_only": true, "experimental_only": true }
-        }
-      ]
-    },
-    {
-      "id": "CQ04_SYNTHESIS_UIO66",
-      "question": "What synthesis routes are recorded for UiO-66?",
-      "steps": [
-        { "tool": "get_synthesis_by_mof_name", "args": { "mof_name": "uio-66" } }
-      ]
-    },
-    {
-      "id": "CQ05_IDENTITY_DUT67",
-      "question": "What is the identity of DUT-67, including its space group and source databases?",
-      "steps": [{ "tool": "get_mof_identity_by_name", "args": { "mof_name": "DUT-67" } }]
-    },
-    {
-      "id": "CQ06_TOPOLOGY_ZIF8",
-      "question": "What topology is recorded for ZIF-8?",
-      "steps": [{ "tool": "get_mof_identity_by_name", "args": { "mof_name": "ZIF-8" } }]
-    },
-    {
-      "id": "CQ07_SAME_TOPO_ZIF8",
-      "question": "Which MOFs have the same topology as ZIF-8?",
-      "steps": [
-        { "tool": "get_mof_identity_by_name", "args": { "mof_name": "ZIF-8" } },
-        {
-          "tool": "get_mofs_with_same_topology_as",
-          "args": { "reference_name": "ZIF-8" }
-        },
-        {
-          "tool": "get_mofs_with_same_topology_as",
-          "args": { "reference_name": "ZIF-8", "count_only": true },
-          "extract": { "sparql_count": { "pick": "row_field", "field": "count", "index": 0 } }
-        },
-        {
-          "type": "local_join",
-          "join": "topology_from_identity",
-          "reference_name": "ZIF-8",
-          "output_variable": "topology",
-          "offline_only": true
-        },
-        {
-          "type": "local_join",
-          "join": "same_topology_count_local",
-          "topology": "$topology",
-          "exclude_reference": "ZIF-8",
-          "offline_only": true,
-          "extract": { "local_count": { "pick": "row_field", "field": "count", "index": 0 } }
-        }
-      ],
-      "final_summary": "topology=$topology; corpus_count=$sparql_count; facet_sample_count=$local_count"
-    },
-    {
-      "id": "CQ08_LINKER_HKUST",
-      "question": "What linker SMILES are recorded for HKUST-1?",
-      "steps": [{ "tool": "get_linkers_by_mof_name", "args": { "mof_name": "HKUST-1" } }]
-    },
-    {
-      "id": "CQ09_HYPO_MIL53",
-      "question": "How many hypothetical MOFs have the same topology as MIL-53?",
-      "steps": [
-        {
-          "tool": "count_hypothetical_same_topology_as",
-          "args": { "reference_name": "MIL-53" }
-        }
-      ]
-    },
-    {
-      "id": "CQ10_EXP_PCU",
-      "question": "How many experimental MOFs have pcu topology?",
-      "steps": [{ "tool": "count_experimental_by_topology", "args": { "topology": "pcu" } }]
-    },
-    {
-      "id": "CQ11_PORE_HKUST",
-      "question": "What pore metrics are recorded for HKUST-1?",
-      "steps": [{ "tool": "get_pore_metrics_by_mof_name", "args": { "mof_name": "HKUST-1" } }]
-    },
-    {
-      "id": "CQ12_GSA_2500",
-      "question": "Which MOFs have a gravimetric surface area of at least 2500?",
-      "steps": [{ "tool": "get_mofs_by_gsa_min", "args": { "min_gsa": 2500 } }]
-    },
-    {
-      "id": "CQ13_DOI_MIL101",
-      "question": "Which publications are associated with MIL-101?",
-      "steps": [{ "tool": "get_publications_by_mof_name", "args": { "mof_name": "mil-101" } }]
-    },
-    {
-      "id": "CQ14_ASA_MIL53",
-      "question": "What accessible surface area is recorded for MIL-53?",
-      "steps": [{ "tool": "get_asa_by_mof_name", "args": { "mof_name": "mil-53" } }]
-    },
-    {
-      "id": "CQ15_DENSITY_DUT67",
-      "question": "What density and pore statistics are recorded for DUT-67?",
-      "steps": [{ "tool": "get_pore_metrics_by_mof_name", "args": { "mof_name": "DUT-67" } }]
-    },
-    {
-      "id": "CQ16_LCD_LT20",
-      "question": "Which MOFs have a largest cavity diameter below 20 Å?",
-      "steps": [{ "tool": "get_mofs_by_lcd_max", "args": { "max_lcd_angstrom": 20 } }]
-    },
-    {
-      "id": "CQ17_SOLVENTS",
-      "question": "What are the most common synthesis solvents after excluding DMF, DMA, and HF?",
-      "steps": [{ "tool": "get_top_synthesis_solvents", "args": {} }]
-    },
-    {
-      "id": "CQ_D1_ZR_COOH",
-      "question": "Which Zr-containing MOFs have carboxylate linkers?",
-      "steps": [{ "tool": "get_mofs_by_metal_and_linker", "args": {} }]
-    },
-    {
-      "id": "CQ_D2_PCU_ALL",
-      "question": "How is pcu topology distributed across MOF source databases?",
-      "steps": [{ "tool": "get_mofs_by_topology_all_sources", "args": { "topology": "pcu" } }]
-    },
-    {
-      "id": "CQ_D3_ZIF8_REFCODES_SYNTH",
-      "question": "Which ZIF-8 refcodes have matching synthesis records?",
-      "steps": [
-        {
-          "tool": "get_refcodes_by_mof_name",
-          "args": { "mof_name": "ZIF-8" },
-          "extract": {
-            "refcodes": { "pick": "column", "field": "refcode" }
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G03",
+            "part": "main"
           }
         },
         {
-          "tool": "get_synthesis_by_mof_name",
-          "args": { "mof_name": "ZIF-8" },
-          "extract": { "synthesis_rows": { "pick": "all_rows" } }
+          "id": "identifiers",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G03",
+            "part": "identifiers"
+          }
         },
         {
-          "type": "transform",
-          "transform": "join_rows",
-          "name": "synthesis_by_refcodes",
-          "left_variable": "synthesis_rows",
-          "right_variable": "refcodes",
-          "left_key": "refcode",
-          "right_is_list": true,
-          "how": "inner",
-          "output_variable": "filtered_synthesis",
-          "offline_only": true,
-          "extract": { "filtered_synthesis_rows": { "pick": "all_rows" } }
+          "id": "sources",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G03",
+            "part": "sources"
+          }
+        },
+        {
+          "id": "topologies",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G03",
+            "part": "topologies"
+          }
         }
-      ],
-      "final_summary": "Refcodes=$refcodes; filtered synthesis rows=$filtered_synthesis_rows"
+      ]
     },
     {
-      "id": "CQ_D4_AQUEOUS",
-      "question": "Which MOFs have aqueous low-temperature synthesis routes?",
-      "steps": [{ "tool": "get_aqueous_low_temp_syntheses", "args": {} }]
-    },
-    {
-      "id": "CQ_D5_WATER_STABLE",
-      "question": "Which MOFs are reported as water-stable?",
-      "steps": [{ "tool": "get_water_stable_mofs", "args": {} }]
-    },
-    {
-      "id": "CQ_D6_THERMAL",
-      "question": "Which MOFs are reported as thermally stable?",
-      "steps": [{ "tool": "get_thermal_stable_mofs", "args": {} }]
-    },
-    {
-      "id": "CQ_D7_BINARY_UPTAKE",
-      "question": "Which MOFs have high binary gas uptake?",
-      "steps": [{ "tool": "get_high_binary_gas_uptake_mofs", "args": {} }]
-    },
-    {
-      "id": "CQ_MORE03_NIST_ADSORPTION_CHEM",
-      "question": "Which NIST adsorption MOFs can be joined to CoRE chemistry records, with Tobassco functional groups when available?",
+      "id": "G04",
+      "question": "What topology does each source and method record for ZIF-8?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "One alias may reach several frameworks. Provider topology claims are kept separate by method. A name may identify multiple frameworks; provider methods remain separate.",
       "steps": [
         {
-          "id": "warm_nist",
-          "tool": "get_nist_exp_adsorption_rows",
-          "args": {},
-          "extract": { "nist_pool": { "pick": "all_rows" } }
-        },
-        {
-          "id": "warm_core",
-          "tool": "get_core_name_chemistry_rows",
-          "args": {},
-          "extract": { "core_pool": { "pick": "all_rows" } }
-        },
-        {
-          "id": "warm_tob",
-          "tool": "get_tobassco_func_groups_by_mofid",
-          "args": {},
-          "extract": { "tob_pool": { "pick": "all_rows" } }
-        },
-        {
-          "type": "transform",
-          "transform": "multi_join_rows",
-          "name": "nist_core_tob_join",
-          "left_variable": "nist_pool",
-          "output_variable": "enriched_rows",
-          "offline_only": true,
-          "joins": [
-            {
-              "right_variable": "core_pool",
-              "left_key": "name_lc",
-              "right_key": "name_lc",
-              "how": "inner",
-              "right_prefix": "core_"
-            },
-            {
-              "right_variable": "tob_pool",
-              "left_key": "core_mofid",
-              "right_key": "mofid",
-              "how": "left",
-              "right_prefix": "tob_"
-            }
-          ],
-          "extract": { "result_rows": { "pick": "all_rows" } }
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G04",
+            "part": "main"
+          }
         }
-      ],
-      "final_summary": "NIST+CoRE+Tobassco enriched rows=$result_rows (count in workflow result)"
+      ]
+    },
+    {
+      "id": "G19",
+      "question": "Which sources hold MOF-5 or IRMOF-1, how many records and frameworks does each have, and what pore properties and NIST CO2 isotherms do they report?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "ask.py combines source counts with method-separated pore-property summaries and linked NIST CO2 curve summaries. A name may reach multiple framework IDs. Source counts, pore-property summaries and NIST CO2 curves span name-linked framework groups; no pooled-method value or exact-sample equivalence is asserted.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G19",
+            "part": "main"
+          }
+        },
+        {
+          "id": "properties",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G19",
+            "part": "properties"
+          }
+        },
+        {
+          "id": "co2_curves",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G19",
+            "part": "co2_curves"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G20",
+      "question": "What pore-limiting diameter, largest free path diameter and largest cavity diameter are recorded for FIQCEN_clean_pacman, DB0-m2_o30_o30_f0_tbo and str_m2_o30_o30_tbo_sym.2?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "All retained methods for exact source keys; no equality asserted between these frameworks. Missing diameters are explicit. Boyd-Woo diameters are read under corrected headers (mofs_release.boyd_pore_properties).",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G20",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M07",
+      "question": "Which databases hold data on UiO-66, and what does each contribute?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M07",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "question": "For ZIF-8 and HKUST-1, what net does each method give (CrystalNets all-node, MOFid)?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M10",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M17",
+      "question": "Is HKUST-1 water-stable? (also MOF-5 and ZIF-8)",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M17",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N04",
+      "question": "Where two databases give different pore limiting diameters for the same material, what does the release report: an average, one value, or none?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N04",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N08",
+      "question": "How is UiO-66 decomposed into building units, and what are its node and linker?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N08",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N28",
+      "question": "Which aliases does the release hold for HKUST-1, and which database uses each?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N28",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P09",
+      "question": "What linker SMILES are recorded for HKUST-1?",
+      "joined": true,
+      "group": "1",
+      "group_name": "The same MOF in several databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "P09",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "question": "How many frameworks with experimental evidence contain copper?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "Persistent framework IDs, not six-letter refcode families. Includes mixed-ancestry groups with experimental evidence. Cu may occur anywhere in a retained representation; this is not a Cu-node-only count. Framework IDs and evidence scope differ from historical refcode-family counts.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G02",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G05",
+      "question": "How many frameworks with experimental evidence have pcu topology, counted separately by source and method?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "No universal-method total: incomplete method specifications and multi-net strings remain separate. Provider-method counts are not the original uniform all-node CrystalNets census.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G05",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G06",
+      "question": "How many experimental-evidence frameworks in CoRE MOF 2019 or CoRE MOF 2025 have an accessible surface area of at least 2500 m2/g, by source and method?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "CoRE only, accessible area only, methods separate. No substitution with total surface area. CoRE accessible surface area only; native CSD area is not gravimetric ASA.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G06",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G07",
+      "question": "How many experimental-evidence frameworks have a zirconium node and a carboxylate linker in the same decomposition?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "Discovery heuristic on provider or computed SMILES within the same decomposition/input and method. RDKit sanitization is not an admission gate. Not a validated substructure or reference-decomposition census. Grouping, fragment coverage and chemistry heuristic effects require an original-refcode crosswalk. Answer status: heuristic.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G07",
+            "part": "main"
+          }
+        },
+        {
+          "id": "element_coverage",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G07",
+            "part": "element_coverage"
+          }
+        },
+        {
+          "id": "zr_node_coverage",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G07",
+            "part": "zr_node_coverage"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G13",
+      "question": "How many frameworks are in each provenance category, and how many structural representations do they have?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "Accepted framework groups after reviewed corrections. Mixed and unresolved evidence remain visible; these are not measured samples. Counts depend on retained structures and grouping rules; not a certified physical-uniqueness census.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G13",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M13",
+      "question": "How many Cu MOFs can be found from the open databases alone?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M13",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "question": "Which Zn-containing MOFs are available, grouped by source database?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "P02",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "question": "Which Zn-containing MOFs come from CoRE databases, and how do their source statistics compare with all Zn MOFs?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "P03",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "question": "Which MOFs have the same topology as ZIF-8?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "P08",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N09",
+      "question": "Which MOFs share the terephthalate (BDC) linker with UiO-66 but have a different metal node?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N09",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N30",
+      "question": "How many materials contain both Zr and Hf?",
+      "joined": true,
+      "group": "2",
+      "group_name": "Counting MOFs across databases",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N30",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G08",
+      "question": "How many frameworks have a reported water-stability label of 3 or 4, by source and method?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "Reported ordinal labels, not ML probabilities. Label extraction and provider labels remain distinguishable. Provider and literature labels can overlap; framework counts cannot be summed.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G08",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G16",
+      "question": "For each simulated source, scenario and provenance, what is the highest CO2/N2 mixture uptake, how many frameworks are included, and how many take up at least 2 mmol/g?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "Separate provider scenarios and provenance categories; never pooled. ARC provider-selected members only, 298 K, CO2 partial pressure 0.15 bar, total pressure 0.9 bar, CO2:N2=1:5. Absolute basis inferred from particle-loading reporting. ask.py also returns winning framework IDs, source names and conditions. Medians are not supplied. Rankings and winning structures are returned by scenario/provenance; medians are omitted. ARC and Boyd conditions differ. Answer status: partial.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G16",
+            "part": "main"
+          }
+        },
+        {
+          "id": "winners",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G16",
+            "part": "winners"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G17",
+      "question": "How many retained NIST CO2 curves are ready to compare with a pure-gas ARC-MOF simulation at about 0.15 bar near room temperature on the same uptake basis?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "Readiness gate, NOT the requested correlation. A zero does not mean no framework links. Retained ARC CO2 rows are mixture simulations, while this gate requires pure gas. NIST method/basis completeness and interpolation must also be checked. Cross-condition exploratory comparisons require a separate labelled question. ARC CO2 process rows are mixture simulations, while the query requires pure gas. Some NIST method/basis labels also lack evidence; zero is not absence of candidate links. Answer status: readiness_only.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G17",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "question": "For MOFs that WS24 measures as water-stable, how often does CoRE MOF 2025's predicted label (above 0.5) agree?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M04",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "question": "How many MOFs have both a measured water-stability label and a measured decomposition temperature?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M05",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M06",
+      "question": "Which MOFs flagged as possibly biocompatible have a measured water-stability label, and which of them are water-stable?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M06",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "question": "For refcodes in both CoRE MOF 2019 and CoRE MOF 2025, how often does the topology agree, by the method each reports?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M11",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "question": "What thermal-stability values exist for UiO-66, and which are measured?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M03",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M19",
+      "question": "Which Zr MOFs without a measured water-stability label are likely water-stable and have good CO₂ uptake?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M19",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N36",
+      "question": "Which Zn MOFs in CoRE MOF 2025 have a predicted water-stability above 0.5 and a largest cavity diameter above 10 Å?",
+      "joined": true,
+      "group": "3",
+      "group_name": "Measured, simulated and predicted values on the same MOF",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N36",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G11",
+      "question": "What is the highest ordinary Boyd–Woo CO2 uptake at 0.15 bar and 298 K, in mmol/g?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "Default calculation only. Absolute basis inferred from provider convention; REPEAT-charge and excess values are separate. Maximum and winning identifiers returned; default-charge scenario only, with absolute basis inferred from provider convention.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G11",
+            "part": "main"
+          }
+        },
+        {
+          "id": "winners",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G11",
+            "part": "winners"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G18",
+      "question": "In Boyd–Woo, how strongly does each pore metric rank with CO2 uptake at 0.15 bar and 298 K?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "Retrieve identical eligible pairs through each route, then compute Spearman with average ranks in Python. Same source row and provider geometry required. Each metric uses its own nonnegative complete pairs; missing diameters do not suppress other correlations. Boyd-Woo diameters are read under corrected headers (mofs_release.boyd_pore_properties), from the same source row.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G18",
+            "part": "main"
+          }
+        },
+        {
+          "id": "analysis",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G18",
+            "part": "analysis"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M01",
+      "question": "What CO₂ uptake at 0.15 bar and 298 K does the Boyd–Woo database give for the unfunctionalised str_m3_o2_o8_pcu?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M01",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "question": "How many structures does ARC-MOF contain, experimental and hypothetical?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M12",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M18",
+      "question": "In the Boyd–Woo database, which functional groups raise CO₂ uptake (0.15 bar, 298 K) compared with the unfunctionalised parent, by the median ratio per group?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M18",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M20",
+      "question": "Is ARC-MOF DB0-m2_o3_o14_f0_pcu.sym.65 the same structure as the Boyd–Woo str_m2_o3_o14_pcu_sym.65?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M20",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M21",
+      "question": "Which hypothetical MOFs have since been synthesised?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M21",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M22",
+      "question": "How many hypothetical structures share an exact MOFid with a structure in another hypothetical database?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M22",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M23",
+      "question": "Which hypothetical entries carry a CSD refcode, and are they synthesised or only built from that MOF?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M23",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M26",
+      "question": "What net does each database give for the Boyd–Woo str_m5_o16_o16_sra_sym.77?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M26",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P10",
+      "question": "How many hypothetical MOFs have the same topology as MIL-53?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "P10",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "L20",
+      "question": "How many Boyd–Woo structures are built on the pcu net?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "L20",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N10",
+      "question": "For hypothetical structures designed on the pcu net, which node and linker specification was used for str_m3_o2_o8_pcu?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N10",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N11",
+      "question": "What relationships does the release record between ARC-MOF DB0-m2_o3_o14_f0_pcu.sym.65 and other structures?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N11",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E04",
+      "question": "How many linkers does each decomposition method find in experimental frameworks and in hypothetical frameworks?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "MOFid finds linkers on both sides; provider SMILES mostly on one side; a linker can count on both.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E04",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E05",
+      "question": "For generated structures, does each topology method give the net that appears in the name?",
+      "joined": true,
+      "group": "4",
+      "group_name": "Experimental and hypothetical MOFs",
+      "limitation": "The provider's own label agrees with the name for nearly every structure (ARC-MOF takes it from the name). Computed nets (MOFid) agree less: MOFid simplifies the net its own way and fails on some structures.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E05",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G14",
+      "question": "What synthesis procedures are linked to ZIF-8, including source, temperature, solvents and method?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "Framework-reference/product links; does not assert that every procedure made every associated coordinate representation. Only procedures attached to one retained framework candidate are included.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G14",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G15",
+      "question": "How many Park procedures use water, no amide solvent, and a temperature between 20 and 100 C, and from how many papers?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "20–100 C inclusive. Structured solvent fields only, not reagent names. Counts within the retained synthesis population. All retained nonduplicate Park procedures, whether structurally linked or not. Source flags remain visible; a retained procedure is not automatically a MOF synthesis.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G15",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M09",
+      "question": "Which solvents and temperature does Park et al. give for the synthesis of MOF-5?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M09",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M24",
+      "question": "Do Park et al. and SynMOF give the same synthesis conditions (solvent, temperature) for the same MOF?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M24",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N17",
+      "question": "Which reagents and metal products does the release record for the Park procedures for MOF-5?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N17",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N18",
+      "question": "How many synthesis procedures are recorded for Zr MOFs, and how many distinct Zr materials do they cover?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N18",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E06",
+      "question": "How many synthesis procedures, inputs and chemicals does each dataset record, by chemical role?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "Park: metal precursor, organic precursor, solvent. SynMOF: solvent, additive, counterion, other chemical.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E06",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E07",
+      "question": "How many heating steps does each synthesis dataset record, and what temperatures in degrees Celsius do they use?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "SynMOF 5 to 255 C (median about 120); Park mostly 20 to 250 C, a few calcination steps above 500 C.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E07",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E08",
+      "question": "For SynMOF, which solvents are used for each framework metal with at least 10 procedures, and what mole ratios are reported?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "DMF, water, ethanol and methanol lead for Zn, Cu, Cd and Co; ratios between 0 and 1.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E08",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E09",
+      "question": "What text-mining fixes and flags does the graph record for synthesis?",
+      "joined": true,
+      "group": "5",
+      "group_name": "Synthesis",
+      "limitation": "Matches the fix and flag counts that synthesis.sql prints.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E09",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G09",
+      "question": "How many frameworks have a reported decomposition temperature above 400 C, by source and method?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "673.15 K = 400 C. Literature-assigned observations; predictions excluded. Retained observations and framework groups differ from historical records and families.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G09",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "L10",
+      "question": "What space group does QMOF give for HKUST-1?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "L10",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "L11",
+      "question": "What band gap does QMOF report for MOF-5, and how was it computed?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "L11",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "L12",
+      "question": "What decomposition temperature does MOFSimplify give for HKUST-1?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "L12",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "L13",
+      "question": "What water-stability label does WS24 give ZIF-8, and was acid or base stability tested?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "L13",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "L14",
+      "question": "Which publication (DOI) does CoRE MOF 2025 give for DUT-67?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "L14",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "L18",
+      "question": "Does CoRE MOF 2019 record open metal sites for HKUST-1?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "L18",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "L19",
+      "question": "Is MOF-5 interpenetrated according to CoRE MOF 2025?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "L19",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "L21",
+      "question": "Which gases does NIST ISODB hold isotherms for on HKUST-1?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "L21",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M25",
+      "question": "In what units are the NIST CO₂ uptakes for HKUST-1 reported?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M25",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N01",
+      "question": "For HKUST-1 CO₂ isotherms in NIST ISODB, how many report excess uptake, how many absolute, and how many state neither?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N01",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N02",
+      "question": "Does NIST ISODB hold any CO₂/N₂ mixture isotherms for Mg-MOF-74, and what are the component compositions?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N02",
+            "part": "main"
+          }
+        },
+        {
+          "id": "secondary",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N02",
+            "part": "secondary"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N12",
+      "question": "Is the CoRE MOF 2025 structure for ZIF-8 the deposited structure, a cleaned one, or an optimised one?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N12",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N35",
+      "question": "What is the N₂ uptake of ZIF-8 at 77 K and 1 bar in the release?",
+      "joined": true,
+      "group": "6",
+      "group_name": "One value from one database",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N35",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N03",
+      "question": "For a mixture isotherm in the release, is the pressure the total pressure or the CO₂ partial pressure?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N03",
+            "part": "main"
+          }
+        },
+        {
+          "id": "secondary",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N03",
+            "part": "secondary"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N07",
+      "question": "Which SMILES namespaces appear in the release, and which database uses each?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N07",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N13",
+      "question": "How many QMOF structures keep hydrogens as deposited, and how many have hydrogens added?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N13",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N23",
+      "question": "Which databases share structures with QMOF, and does that mean their values can be compared directly?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N23",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N24",
+      "question": "Which databases in the release may be redistributed, and which are restricted?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N24",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N25",
+      "question": "List the property kinds recorded for UiO-66 with their units, and the OM unit each maps to.",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N25",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N26",
+      "question": "Which release of ARC-MOF is loaded, and what is the checksum of the source file?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N26",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N31",
+      "question": "How many QMOF entries belong to no provider collection?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N31",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E01",
+      "question": "What is each property's canonical unit, and which OM unit does that symbol map to?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "Every numeric property has an OM unit; only class labels, probabilities and the Bohr magneton (no OM unit of magnetic moment) have none.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E01",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E02",
+      "question": "Which values had their unit changed from the one the source gave, by dataset and property, and what are both OM units?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "Two real conversions, where the OM units differ: ARC-MOF's heats of adsorption from kcal/mol (thermochemical) to kJ/mol, and temperatures from degrees Celsius to kelvin. Every other row has the same OM unit on both sides, a new spelling only (m2/g to m^2/g; Park's K1.0). The exceptions are two source units with the wrong dimension for their property, which the release relabelled while keeping the numbers: CoRE 2019 crystal density (cm3/g) and MOFSimplify cell volume (g/cm3). Values whose source gave no unit are not here; ext.txt counts them.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E02",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E03",
+      "question": "How many values were derived from each source release?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "Every release appears with its own count; the sum matches the values that have a release; CSD releases are marked not redistributable.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E03",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E10",
+      "question": "How many structures have a file checksum, and how many distinct checksums are there?",
+      "joined": true,
+      "group": "7",
+      "group_name": "How the release stores values: provenance, units, licences",
+      "limitation": "Every structure has a checksum, and the checksums are all different: each source writes its own file, so even the same structure from two sources gives two checksums. A checksum identifies a file, not a structure; finding the same structure needs structure matching.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E10",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G21",
+      "question": "In each source and method, how many geometry profiles have pore diameters out of the order the definitions allow?",
+      "joined": true,
+      "group": "8",
+      "group_name": "Checks on the data",
+      "limitation": "Checks same-row/method normalized geometry, tolerance 0.001005 A. Violations are reported. Boyd-Woo diameters are read under corrected headers (mofs_release.boyd_pore_properties). Checks eligible accepted profiles only; excluded raw defects do not appear, and the Boyd-Woo provider headers are already corrected.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G21",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N05",
+      "question": "Which materials have a CrystalNets assignment that did not complete, and what does the release say about their net?",
+      "joined": true,
+      "group": "8",
+      "group_name": "Checks on the data",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N05",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N06",
+      "question": "How many linker SMILES in CoRE MOF 2025 fail to parse or fail RDKit sanitisation?",
+      "joined": true,
+      "group": "8",
+      "group_name": "Checks on the data",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N06",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N14",
+      "question": "How many structures are not three-dimensionally periodic, or have an unconfirmed dimensionality?",
+      "joined": true,
+      "group": "8",
+      "group_name": "Checks on the data",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N14",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N15",
+      "question": "Which structures carry a quality warning, and how many are there per database?",
+      "joined": true,
+      "group": "8",
+      "group_name": "Checks on the data",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N15",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "G12",
+      "question": "How many linked NIST CO2 curves for DUT-67 are retained, and from how many papers?",
+      "joined": true,
+      "group": "9",
+      "group_name": "Questions with no answer in the data",
+      "limitation": "Only retained, linked NIST curves; zero is not a claim about every NIST record or the literature. Only retained linked NIST curves are searched; CO2 label defect repaired.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "G12",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M08",
+      "question": "Which paper does SynMOF cite for the synthesis of UiO-66?",
+      "joined": true,
+      "group": "9",
+      "group_name": "Questions with no answer in the data",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M08",
+            "part": "main"
+          }
+        },
+        {
+          "id": "secondary",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M08",
+            "part": "secondary"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M15",
+      "question": "What is the measured band gap of UiO-66?",
+      "joined": true,
+      "group": "9",
+      "group_name": "Questions with no answer in the data",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M15",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M16",
+      "question": "Is the Boyd–Woo structure str_m3_o2_o8_pcu water-stable?",
+      "joined": true,
+      "group": "9",
+      "group_name": "Questions with no answer in the data",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "M16",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N16",
+      "question": "For the SynMOF procedure for UiO-66, list the steps in order with temperatures and durations.",
+      "joined": true,
+      "group": "9",
+      "group_name": "Questions with no answer in the data",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N16",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "N34",
+      "question": "What is the water stability of a MOF called ZZZ-999?",
+      "joined": true,
+      "group": "9",
+      "group_name": "Questions with no answer in the data",
+      "limitation": "",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "N34",
+            "part": "main"
+          }
+        }
+      ]
+    },
+    {
+      "id": "E11",
+      "question": "How many topology claims does each dataset and method record with a usable net, and how many without?",
+      "joined": true,
+      "group": "8",
+      "group_name": "Checks on the data",
+      "limitation": "Two kinds of method record claims without a net. MOF-X DB does: its MOFid gave none for 9,156 structures (ERROR, UNKNOWN, or a net MOF-X DB marks as failed). The MOFid runs on the retained structures do for every dataset: the single-node rows (method MOFid:<commit>:single-node) give the success rate per dataset; the all-node rows exist only where MOFid reports an all-node net different from the single-node one, so they are not a success rate. Every other method shows 0 without a net because its source leaves such structures out instead of recording the failure.",
+      "steps": [
+        {
+          "id": "main",
+          "tool": "answer_joined_part",
+          "args": {
+            "question_id": "E11",
+            "part": "main"
+          }
+        }
+      ]
     }
   ]
 }

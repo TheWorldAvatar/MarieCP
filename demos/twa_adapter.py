@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import Any, Dict, Generator, Iterable, List, Optional, Tuple
 
 from mini_marie.kgqa.mcp_router import RouteResult, route_question
-from mini_marie.kgqa.orchestrator import run_kgqa_async
 
 from demos.marie_format import (
     _is_weak_answer,
@@ -686,13 +685,117 @@ def _try_direct_chemistry_workflow(
     return None
 
 
+def _joined_display_tables(result: Dict[str, Any], workflow: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Scope note plus each SQL part. Row lists are capped for the HTTP payload."""
+    tables: List[Dict[str, Any]] = []
+    limitation = str(workflow.get("limitation") or result.get("limitation") or "").strip()
+    if limitation:
+        tables.append(
+            {"name": "scope", "rows": [{"scope": limitation}], "row_count": 1}
+        )
+    for step in result.get("call_trace") or []:
+        part = str((step.get("input") or {}).get("part") or step.get("tool") or "result")
+        rows = list(step.get("rows") or [])
+        row_count = int(step.get("row_count") if step.get("row_count") is not None else len(rows))
+        if step.get("error"):
+            tables.append(
+                {
+                    "name": f"{part} error",
+                    "rows": [{"error": str(step.get("error"))}],
+                    "row_count": 1,
+                }
+            )
+        tables.append(
+            {
+                "name": part,
+                "rows": rows[:500],
+                "row_count": row_count,
+                "status": step.get("status"),
+            }
+        )
+    return tables
+
+
+def _data_from_joined_tables(tables: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    data: List[Dict[str, Any]] = []
+    for table in tables:
+        name = str(table.get("name") or "result")
+        rows = list(table.get("rows") or [])
+        total = int(table.get("row_count") if table.get("row_count") is not None else len(rows))
+        if not rows:
+            data.extend(
+                _rows_to_table(name, [{"note": f"{name}: 0 rows"}], limit=1)
+            )
+            continue
+        data.extend(_rows_to_table(name, rows, limit=500))
+        if total > len(rows):
+            data.extend(
+                _rows_to_table(
+                    f"{name} truncated",
+                    [{"note": f"Showing {len(rows)} of {total} rows"}],
+                    limit=1,
+                )
+            )
+    return data
+
+
 def _try_direct_mof_competency_workflow(
     question: str,
     route: RouteResult,
 ) -> Optional[Dict[str, Any]]:
     """Run an LLM-selected MOF competency workflow without the ReAct LLM loop."""
     from mini_marie.kgqa.recording_utils import extract_from_text
+    from mini_marie.mop_mof.mof.competency_workflow_engine import (
+        load_workflow,
+        run_competency_workflow,
+    )
     from mini_marie.mop_mof.mof.competency_workflow_mcp import run_competency_online
+
+    for entry in _catalog_entries_from_route(route):
+        if entry.domain != "mof" or not entry.workflow_id:
+            continue
+        workflow = load_workflow(entry.workflow_id)
+        if not workflow.get("joined"):
+            break
+        t0 = time.perf_counter()
+        result = run_competency_workflow(workflow, mode="online", online_limit=10)
+        online_ms = round((time.perf_counter() - t0) * 1000)
+        tables = _joined_display_tables(result, workflow)
+        parts = [
+            f"{table['name']}={table.get('row_count', len(table.get('rows') or []))}"
+            for table in tables
+            if table.get("name") != "scope"
+        ]
+        limitation = str(workflow.get("limitation") or "").strip()
+        online_answer = limitation
+        if parts:
+            online_answer = (limitation + " " if limitation else "") + "Rows: " + ", ".join(parts)
+        return {
+            "question": question,
+            "online_answer": online_answer.strip(),
+            "metadata": {
+                "tool_activity": {
+                    "tool_outputs": [],
+                    "executed_tool_names": ["answer_joined_part"],
+                },
+                "workflow_id": entry.workflow_id,
+                "catalog_entry_id": entry.id,
+                "joined": True,
+                "joined_tables": tables,
+                "limitation": limitation,
+            },
+            "route": {
+                "mcp_servers": route.mcp_servers,
+                "domain": route.domain,
+                "domains": route.domains,
+                "reason": f"direct MOF workflow {entry.workflow_id}",
+                "catalog_entry": entry,
+            },
+            "workflow_id": entry.workflow_id,
+            "offline": None,
+            "offline_recording_path": None,
+            "timing": {"online_ms": online_ms, "offline_ms": 0},
+        }
 
     for entry in _catalog_entries_from_route(route):
         if entry.domain != "mof" or not entry.workflow_id:
@@ -914,6 +1017,19 @@ def kgqa_result_to_twa(kgqa: Dict[str, Any]) -> Dict[str, Any]:
     timing = kgqa.get("timing") or {}
     metadata = kgqa.get("metadata") or {}
     online_ms = int(timing.get("online_ms") or timing.get("total_ms") or 0)
+    joined_tables = metadata.get("joined_tables")
+    if joined_tables:
+        return {
+            "metadata": {
+                "steps": _steps_from_metadata(
+                    kgqa.get("question") or "", metadata, online_ms
+                ),
+                "joined": True,
+                "workflow_id": kgqa.get("workflow_id") or metadata.get("workflow_id"),
+                "limitation": metadata.get("limitation") or "",
+            },
+            "data": _data_from_joined_tables(joined_tables),
+        }
 
     offline_paths = _resolve_offline_recording_paths(kgqa)
     data = _data_from_offline_paths(offline_paths)

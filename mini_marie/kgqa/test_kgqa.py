@@ -44,7 +44,7 @@ def test_router_mof_competency_question():
     route = _route_async("What are the average and variance of the pore limiting diameter for UiO-66?")
     assert "mof-twa" in route.mcp_servers
     assert route.catalog_entry is not None
-    assert route.catalog_entry.id == "CQ01_PLD_UIO66"
+    assert route.catalog_entry.id == "G01"
 
 
 @pytest.mark.skipif(not _HAS_LLM, reason="LLM routing requires REMOTE_API_KEY")
@@ -54,9 +54,10 @@ def test_router_chemistry_competency_question():
 
 
 def test_match_catalog_by_id():
-    entry = match_catalog("CQ01_PLD_UIO66")
+    entry = match_catalog("G01")
     assert entry is not None
-    assert entry.workflow_id == "CQ01_PLD_UIO66"
+    assert entry.workflow_id == "G01"
+    assert entry.question.startswith("What are the average and variance")
 
 
 def test_extract_recording_from_tsv():

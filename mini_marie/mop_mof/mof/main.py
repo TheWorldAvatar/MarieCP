@@ -982,7 +982,7 @@ async def summarize_shared_materials_tool(
 @mof_twa_tool_logger
 @mcp.tool(
     name="list_competency_workflows",
-    description="List MOF competency workflows (legacy CQ suite + mc2696 G01–G21)",
+    description="List the joined MOF competency questions (questions_groups.csv except G10)",
 )
 async def list_competency_workflows_tool() -> str:
     return list_competency_workflows_text()

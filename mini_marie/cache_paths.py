@@ -62,6 +62,14 @@ def _normalize_data_path(path: Path) -> Path:
     return path
 
 
+def _path_is_usable(path: Path) -> bool:
+    """False when the path sits on a drive that is not mounted."""
+    drive = path.drive
+    if not drive:
+        return True
+    return Path(drive + "\\").exists()
+
+
 def data_dir() -> Path:
     """Persistent data root; override with MINI_MARIE_DATA_DIR in Docker."""
     override = os.environ.get("MINI_MARIE_DATA_DIR", "").strip()
@@ -73,6 +81,8 @@ def data_dir() -> Path:
         if not path.is_absolute():
             path = repo_root() / path
         path = _normalize_data_path(path)
+        if not _path_is_usable(path):
+            path = repo_root() / "data"
     else:
         path = repo_root() / "data"
     path.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,113 @@
+/* Marie answer layout and question picker */
+
+.twa-wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.4rem;
+    color: #1e3a5f;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+}
+
+.twa-wordmark img {
+    height: 28px;
+    width: auto;
+}
+
+.answer-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    width: 100%;
+}
+
+#qa-insight-container,
+#qa-data-container,
+#chatbot-response-card {
+    width: 100%;
+    max-width: 100%;
+    flex: none;
+}
+
+#qa-insight-container:empty {
+    display: none;
+}
+
+.marie-insight-card,
+#qa-insight-container .card {
+    width: 100%;
+    border: 1px solid #e4e9f0;
+    border-radius: 12px;
+    background: #f7f9fc;
+    padding: 1rem 1.15rem 0.4rem;
+    margin: 0;
+}
+
+.marie-insight-card h5,
+#qa-insight-container h5 {
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+    color: #1e3a5f;
+}
+
+#qa-data-container .table-responsive,
+#qa-data-container .marie-rich-table-body {
+    max-height: 28rem;
+    overflow: auto;
+}
+
+#qa-data-container table {
+    font-size: 0.92rem;
+}
+
+.question-picker {
+    background: #fff;
+    border: 1px solid #e4e9f0;
+    border-radius: 14px;
+    padding: 1.1rem 1.2rem 1.25rem;
+    margin-top: 0.5rem;
+}
+
+.question-picker h3 {
+    margin-top: 0;
+}
+
+.featured-question {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: #1e3a5f;
+    color: #fff;
+    border: 0;
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    font-size: 1.02rem;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.featured-question:hover {
+    background: #16304f;
+}
+
+.question-picker label {
+    display: block;
+    margin: 0.9rem 0 0.35rem;
+    color: #526070;
+    font-size: 0.9rem;
+}
+
+.question-picker select {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 8px;
+    border: 1px solid #cfd6df;
+    padding: 0.55rem 0.7rem;
+    background: #fff;
+}
+
+#chatbot-response-card {
+    margin-top: 0.25rem;
+}

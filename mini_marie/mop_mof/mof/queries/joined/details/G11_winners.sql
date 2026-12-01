@@ -1,0 +1,1 @@
+SELECT a.framework_id,e.native_key,a.value uptake_mmol_g,a.charge_model FROM mofs_qa.adsorption a JOIN mofs_qa.entries e USING(entity_id) WHERE a.benchmark_scenario='boyd_CO2_015bar_298K_default' AND a.unit='mmol/g' AND a.value=(SELECT max(value) FROM mofs_qa.adsorption WHERE benchmark_scenario='boyd_CO2_015bar_298K_default' AND unit='mmol/g')

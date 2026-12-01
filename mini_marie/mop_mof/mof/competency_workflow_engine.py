@@ -401,6 +401,8 @@ def run_competency_workflow(
         "cache_stats": cache_stats,
         "workflow_definition": workflow,
         "replayed_from": replayed_from,
+        "joined": bool(workflow.get("joined")),
+        "limitation": workflow.get("limitation") or "",
     }
     if mode == "online" and steps_override is None:
         payload["probed_sequence"] = build_probed_sequence(workflow, call_trace)
@@ -515,11 +517,8 @@ def build_answer_digest(result: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def load_manifest() -> Dict[str, Any]:
-    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    if MC2696_MANIFEST_PATH.is_file():
-        extra = json.loads(MC2696_MANIFEST_PATH.read_text(encoding="utf-8"))
-        manifest["workflows"] = manifest.get("workflows", []) + extra.get("workflows", [])
-    return manifest
+    """Public MOF catalogue. The legacy mc2696 file is not merged into the site list."""
+    return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
 
 
 def load_workflow(workflow_id: str) -> Dict[str, Any]:

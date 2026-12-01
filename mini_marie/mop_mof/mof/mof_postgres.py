@@ -155,6 +155,8 @@ class PostgresClient:
             self._base_cmd() + ["-Atq", "-f", "-"],
             input=wrapped,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
             timeout=timeout_s,
         )
@@ -167,6 +169,8 @@ class PostgresClient:
             self._base_cmd() + ["-Atqc", "-c", sql],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
         )
         if p.returncode:

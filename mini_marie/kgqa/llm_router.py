@@ -169,10 +169,6 @@ async def route_question_llm(
     qa_domain_hint: Optional[str] = None,
 ) -> RouteResult:
     """Route a question using LLM judgement (supports multi-label cross-domain)."""
-    from langchain_core.messages import HumanMessage, SystemMessage
-    from models.LLMCreator import LLMCreator
-    from models.ModelConfig import ModelConfig
-
     exact = match_catalog_exact(question)
     if exact and not _question_has_multiple_intents(question):
         servers = _dedupe_keep_order(list(exact.mcp_servers) + ["kg-catalog"])[:MAX_MCP_SERVERS]
@@ -184,6 +180,10 @@ async def route_question_llm(
             domains=[exact.domain],
             reason=f"exact catalog match ({exact.id})",
         )
+
+    from langchain_core.messages import HumanMessage, SystemMessage
+    from models.LLMCreator import LLMCreator
+    from models.ModelConfig import ModelConfig
 
     hint_line = ""
     if qa_domain_hint:

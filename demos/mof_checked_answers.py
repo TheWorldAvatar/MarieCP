@@ -43,16 +43,15 @@ ANSWERS: Dict[str, Dict[str, Any]] = {}
 _register(
     _table(
         "UiO-66 pore limiting diameter",
-        ["source", "method", "n", "mean_A", "variance"],
+        ["source", "n", "mean_A", "variance"],
         [
-            ["arc", "source_geometry", 9, "3.990", "0.011"],
-            ["core2019", "provider calculation; probe/protocol not harmonized", 15, "4.007", "0.007"],
-            ["mofsimplify", "provider calculation; probe/protocol not harmonized", 1, "4.008", "0.000"],
-            ["mofxdb", "MOFX provider geometry", 9, "4.387", "1.423"],
-            ["qmof", "source_calculated", 1, "3.919", "0.000"],
+            ["ARC", 9, "3.990", "0.011"],
+            ["CoRE 2019", 15, "4.007", "0.007"],
+            ["MOFSimplify", 1, "4.008", "0.000"],
+            ["MOFX", 9, "4.387", "1.423"],
+            ["QMOF", 1, "3.919", "0.000"],
         ],
-        "UiO-66 pore limiting diameter on the 18 November database, by source and method. "
-        "Values are in angstroms. Methods are not pooled.",
+        "Pore limiting diameter calculated by source, in angstroms. Each source is kept separate.",
     ),
     "What are the average and variance of the pore limiting diameter for UiO-66?",
     "For structures named UiO-66, what PLD does each source report?",

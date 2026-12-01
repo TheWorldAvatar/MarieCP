@@ -7,7 +7,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description"
-        content="Marie — natural-language search over chemistry and related knowledge graphs in The World Avatar." />
+        content="Marie — ask questions about chemistry in The World Avatar." />
     <link rel="icon" type="image/png" href="/demos/zaha/static/img/favicon.png" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"
         integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/demos/zaha/static/css/theme.min.css">
     <link rel="stylesheet" href="/demos/zaha/static/css/custom.css">
     <link rel="stylesheet" href="/demos/zaha/static/css/styles.css">
+    <link rel="stylesheet" href="./static/css/marie-gui.css">
 </head>
 
 <body id="top" class="header-fixed header-animated sticky-footer">
@@ -49,14 +50,12 @@
                     </figure>
                 </div>
                 <div class="intro-center">
+                    <a class="twa-wordmark" href="https://theworldavatar.io/">
+                        <img src="/demos/zaha/static/img/favicon.png" alt="" />
+                        The World Avatar
+                    </a>
                     <h2>Marie</h2>
-                    <p>This website presents a proof-of-concept search engine for accessing chemical data from the
-                        World Avatar Knowledge Graph — species and thermophysical properties, zeolites, reaction
-                        mechanisms, metal–organic polyhedra, and more.</p>
-                    <p>Type a question below or pick a sample question. The unified backend can also answer Singapore
-                        urban questions from this page. For advanced search and plots, use the
-                        <a href="/demos/marie">Next.js Marie UI</a>.</p>
-                    <p>Marie is still under development; accuracy will improve with further ontology refinement.</p>
+                    <p>Ask Marie about chemicals, materials, and places in The World Avatar. Try the example, choose another question, or type your own.</p>
                 </div>
             </section>
 
@@ -69,344 +68,193 @@
             </section>
 
             <section id="result-section" class="three-quarter-width" style="display: none;">
-                <div id="error-container" style="display: none; margin-bottom: 2rem; color: red;"></div>
-                <div class="container-fluid" style="padding: 0; margin-bottom: 2rem;">
-                    <div class="row">
-                        <div id="qa-metadata-container" style="margin-bottom: 2rem; width: 100%;">
-                            <button id="toggle-steps" type="submit" class="accordion">Click to view reasoning
-                                steps</button>
-                            <div class="accordion-panel">
-                                <div id="qa-steps-container" class="table-responsive"></div>
+                <div id="error-container" style="display: none; margin-bottom: 1rem; color: #9b2c2c;"></div>
+                <div class="answer-stack">
+                    <div id="qa-insight-container"></div>
+                    <div id="qa-data-container"></div>
+                    <div class="card" id="chatbot-response-card" style="display: none">
+                        <div class="card-body">
+                            <h5 class="card-title">Marie</h5>
+                            <p id="chatbot-response" style="display: inline-block; margin: 0;"></p>
+                            <span class="spinner-grow spinner-grow-sm text-primary" role="status" id="chatbot-spinner">
+                                <span class="sr-only">Loading...</span>
+                            </span>
+                            <div>
+                                <a class="card-link" id="chatbot-stop"
+                                    onclick="chatbotResponseCard.interruptChatbotStream()"
+                                    style="cursor: pointer;">Stop</a>
                             </div>
                         </div>
                     </div>
-                    <div class="row">
-                        <div id="qa-data-container" class="col-md-7">
-                        </div>
-                        <div class="col-md-5">
-                            <div class="card" id="chatbot-response-card" style="display: none">
-                                <div class="card-body">
-                                    <h5 class="card-title">Marie's response</h5>
-                                    <div>
-                                        <p id="chatbot-response" style="display: inline-block; margin: 0;"></p>
-                                        <span class="spinner-grow spinner-grow-sm text-primary" role="status"
-                                            id="chatbot-spinner">
-                                            <span class="sr-only">Loading...</span>
-                                        </span>
-                                        <div>
-                                            <a class="card-link" id="chatbot-stop"
-                                                onclick="chatbotResponseCard.interruptChatbotStream()"
-                                                style="cursor: pointer;">Stop</a>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                    <div id="qa-metadata-container">
+                        <button id="toggle-steps" type="button" class="accordion">Details</button>
+                        <div class="accordion-panel">
+                            <div id="qa-steps-container" class="table-responsive"></div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <section class="three-quarter-width">
-                <h3>Example Questions</h3>
-
-                <button type="submit" class="accordion">Chemical species and pK data</button>
-                <div class="accordion-panel">
-                    <ul>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;How many hydrogen bonds can an ethylene glycol molecule accept and donate?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            How many hydrogen bonds can an ethylene glycol molecule accept and donate?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Find all uses of 3-amino-2-propanol&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Find all uses of 3-amino-2-propanol
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Show me all species with molecular formula C6H8O6&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Show me all species with molecular formula C6H8O6
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What are the pKa values for species with InChI string InChI=1S/C6H15N/c1-5(2)7-6(3)4/h5-7H,1-4H3?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What are the pKa values for species with InChI string InChI=1S/C6H15N/c1-5(2)7-6(3)4/h5-7H,1-4H3?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What pKa values are reported for propenoic acid?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What pKa values are reported for propenoic acid?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What are the pKa values of acid CCCC(=O)O?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What are the pKa values of acid CCCC(=O)O?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What pK values are reported for InChI=1S/C2H6N2/c1-2(3)4/h1H3,(H3,3,4)?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What pK values are reported for InChI=1S/C2H6N2/c1-2(3)4/h1H3,(H3,3,4)?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What is the temperature dependence of the pKa of acetic acid?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What is the temperature dependence of the pKa of acetic acid?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;For perrin2, what is the temperature dependence of pKaH1?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            For perrin2, what is the temperature dependence of pKaH1?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What species have pKa values reported at high pressures?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What species have pKa values reported at high pressures?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What species have the most pKaH values?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What species have the most pKaH values?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What are the ionic strengths associated with the pK values of methylamine?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What are the ionic strengths associated with the pK values of methylamine?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;List all compounds with pK values that appear across multiple data sources.&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            List all compounds with pK values that appear across multiple data sources.
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which pK measurement methods are associated with “Uncertain” reliability assessments most often?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which pK measurement methods are associated with “Uncertain” reliability assessments most often?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;List all compounds that have both pKa and pKb measurements.&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            List all compounds that have both pKa and pKb measurements.
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which pK measurements are tagged Uncertain?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which pK measurements are tagged Uncertain?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which provenance references contribute to measurements for methylamine (InChI=1S/CH5N/c1-2/h2H2,1H3)?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which provenance references contribute to measurements for methylamine (InChI=1S/CH5N/c1-2/h2H2,1H3)?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;List all compounds studied by Perrin together with their counts of pK measurements.&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            List all compounds studied by Perrin together with their counts of pK measurements.
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which pK measurements carry an acidity label of “AH”?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which pK measurements carry an acidity label of “AH”?
-                        </li>
-                    </ul>
-                </div>
-
-                <button type="submit" class="accordion">Reaction mechanisms</button>
-                <div class="accordion-panel">
-                    <ul>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Find mechanisms that include the reactions H + OH + M = H2O + M and HO2 + H = O + H2O&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Find mechanisms that include the reactions H + OH + M = H2O + M and HO2 + H = O + H2O
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;List all mechanisms that involve O2 and Ar&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            List all mechanisms that involve O2 and Ar
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Please compare the rate constant parameters of the reaction H2 + OH = H2O + H across all mechanisms it appears in.&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Please compare the rate constant parameters of the reaction H2 + OH = H2O + H across all mechanisms it appears in.
-                        </li>
-                    </ul>
-                </div>
-
-                <button type="submit" class="accordion">Computational chemistry</button>
-                <div class="accordion-panel">
-                    <ul>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Compare zero-point energy of Ar calculated using CC-pVTZ vs CC-pVQZ basis set&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Compare zero-point energy of Ar calculated using CC-pVTZ vs CC-pVQZ basis set
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What are the LUMO and HOMO energies of H calculated at UB3LYP level of theory? Please also specify the basis set in the results.&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What are the LUMO and HOMO energies of H calculated at UB3LYP level of theory? Please also specify the basis set in the results.
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What are the rotational constants for H2O calculated at the RB3LYP level and CC-pVDZ basis set?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What are the rotational constants for H2O calculated at the RB3LYP level and CC-pVDZ basis set?
-                        </li>
-                    </ul>
-                </div>
-
-                <button type="submit" class="accordion">Zeolites</button>
-                <div class="accordion-panel">
-                    <ul>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;List all zeolitic materials recorded for framework code AEN&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            List all zeolitic materials recorded for framework code AEN
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Show me all zeolites with accessible area per cell greater than 500 Å² and occupiable volume per cell less than 200 Å³.&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Show me all zeolites with accessible area per cell greater than 500 Å² and occupiable volume per cell less than 200 Å³.
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What are zeolitic materials that take H2S as guest species?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What are zeolitic materials that take H2S as guest species?
-                        </li>
-                    </ul>
-                </div>
-
-                <button type="submit" class="accordion">MOF competency questions (39)</button>
-                <div class="accordion-panel">
-                    <ul>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What are the average and variance of the pore limiting diameter for UiO-66?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What are the average and variance of the pore limiting diameter for UiO-66?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which Zn-containing MOFs are available, grouped by source database?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which Zn-containing MOFs are available, grouped by source database?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which Zn-containing MOFs come from CoRE databases, and how do their source statistics compare with all Zn MOFs?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which Zn-containing MOFs come from CoRE databases, and how do their source statistics compare with all Zn MOFs?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Among Zn-containing MOFs from CoRE databases, how many come from each source database, and how does that compare with the total MOF count?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Among Zn-containing MOFs from CoRE databases, how many come from each source database, and how does that compare with the total MOF count?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;How many experimental Cu-containing MOFs are recorded?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            How many experimental Cu-containing MOFs are recorded?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What synthesis routes are recorded for UiO-66?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What synthesis routes are recorded for UiO-66?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What is the identity of DUT-67, including its space group and source databases?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What is the identity of DUT-67, including its space group and source databases?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What topology is recorded for ZIF-8?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What topology is recorded for ZIF-8?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which MOFs have the same topology as ZIF-8?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which MOFs have the same topology as ZIF-8?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What linker SMILES are recorded for HKUST-1?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What linker SMILES are recorded for HKUST-1?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;How many hypothetical MOFs have the same topology as MIL-53?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            How many hypothetical MOFs have the same topology as MIL-53?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;How many experimental MOFs have pcu topology?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            How many experimental MOFs have pcu topology?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What pore metrics are recorded for HKUST-1?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What pore metrics are recorded for HKUST-1?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which MOFs have a gravimetric surface area of at least 2500?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which MOFs have a gravimetric surface area of at least 2500?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which publications are associated with MIL-101?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which publications are associated with MIL-101?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What accessible surface area is recorded for MIL-53?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What accessible surface area is recorded for MIL-53?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What density and pore statistics are recorded for DUT-67?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What density and pore statistics are recorded for DUT-67?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which MOFs have a largest cavity diameter below 20 Å?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which MOFs have a largest cavity diameter below 20 Å?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What are the most common synthesis solvents after excluding DMF, DMA, and HF?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What are the most common synthesis solvents after excluding DMF, DMA, and HF?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which Zr-containing MOFs have carboxylate linkers?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which Zr-containing MOFs have carboxylate linkers?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;How is pcu topology distributed across MOF source databases?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            How is pcu topology distributed across MOF source databases?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which ZIF-8 refcodes have matching synthesis records?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which ZIF-8 refcodes have matching synthesis records?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which MOFs have aqueous low-temperature synthesis routes?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which MOFs have aqueous low-temperature synthesis routes?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which MOFs are reported as water-stable?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which MOFs are reported as water-stable?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which MOFs are reported as thermally stable?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which MOFs are reported as thermally stable?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which MOFs have high binary gas uptake?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which MOFs have high binary gas uptake?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which NIST adsorption MOFs can be joined to CoRE chemistry records, with Tobassco functional groups when available?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which NIST adsorption MOFs can be joined to CoRE chemistry records, with Tobassco functional groups when available?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;For MOFs in both CSD and CoRE 2025, how often do their PLD values agree?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            For MOFs in both CSD and CoRE 2025, how often do their PLD values agree?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What is the highest simulated CO₂ uptake at 0.15 bar and 298 K in the Boyd–Woo set?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What is the highest simulated CO₂ uptake at 0.15 bar and 298 K in the Boyd–Woo set?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What CO₂ isotherms does NIST hold for DUT-67?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What CO₂ isotherms does NIST hold for DUT-67?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;How many distinct MOFs does the integrated data hold, experimental and hypothetical, not counting isotherm points, synthesis procedures or duplicate files?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            How many distinct MOFs does the integrated data hold, experimental and hypothetical, not counting isotherm points, synthesis procedures or duplicate files?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What method, temperature and solvents do the synthesis sources (Park, SynMOF) report for ZIF-8?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What method, temperature and solvents do the synthesis sources (Park, SynMOF) report for ZIF-8?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;How many text-mined synthesis procedures (Park) use water, no amide solvent (DMF, DEF, DMA/DMAc, NMP) and a temperature between 20 and 100 °C, and for how many papers and products?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            How many text-mined synthesis procedures (Park) use water, no amide solvent (DMF, DEF, DMA/DMAc, NMP) and a temperature between 20 and 100 °C, and for how many papers and products?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;In each simulated source, what is the highest CO2 uptake from a CO2/N2 mixture, which structure gives it, and how many structures take up at least 2 mmol/g?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            In each simulated source, what is the highest CO2 uptake from a CO2/N2 mixture, which structure gives it, and how many structures take up at least 2 mmol/g?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;For which frameworks are there both a measured CO2 uptake at 0.15 bar near room temperature (NIST) and a simulated one (ARC-MOF), and do they agree?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            For which frameworks are there both a measured CO2 uptake at 0.15 bar near room temperature (NIST) and a simulated one (ARC-MOF), and do they agree?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;In Boyd–Woo, how strongly does each pore metric rank with CO2 uptake at 0.15 bar and 298 K (absolute)?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            In Boyd–Woo, how strongly does each pore metric rank with CO2 uptake at 0.15 bar and 298 K (absolute)?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;Which sources hold MOF-5 (IRMOF-1), how many records each, and what pore-limiting diameter, surface area and CO2 isotherms do they give?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            Which sources hold MOF-5 (IRMOF-1), how many records each, and what pore-limiting diameter, surface area and CO2 isotherms do they give?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;What pore-limiting diameter (PLD), largest free path diameter (LFPD) and largest cavity diameter (LCD) do CoRE MOF 2019 (FIQCEN_clean_pacman), ARC-MOF (DB0-m2_o30_o30_f0_tbo) and Boyd–Woo (str_m2_o30_o30_tbo_sym.2) give for HKUST-1 and its two hypothetical tbo twins?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            What pore-limiting diameter (PLD), largest free path diameter (LFPD) and largest cavity diameter (LCD) do CoRE MOF 2019 (FIQCEN_clean_pacman), ARC-MOF (DB0-m2_o30_o30_f0_tbo) and Boyd–Woo (str_m2_o30_o30_tbo_sym.2) give for HKUST-1 and its two hypothetical tbo twins?
-                        </li>
-                        <li class="sample-question"
-                            onclick="inputField.populateInputText(&quot;In each source that reports pore diameters, how many structures have them in an order the definitions rule out (PLD > LFPD or LFPD > LCD; PLD > LCD where only two are given)?&quot;); globalState.set(&quot;qa_domain&quot;, &quot;marie&quot;); askQuestion();">
-                            In each source that reports pore diameters, how many structures have them in an order the definitions rule out (PLD &gt; LFPD or LFPD &gt; LCD; PLD &gt; LCD where only two are given)?
-                        </li>
-                    </ul>
-                </div>
-            </section>
+            <section class="three-quarter-width question-picker">
+                <h3>Try a question</h3>
+                <p class="question-picker-lead">One example is ready below. You can also pick another from the list, or type your own.</p>
+                <p class="mof-open-note">MOF answers use the openly licensed databases only. CSD-licensed values are not served, so a result can differ from the paper. A zero is the result inside this release and its stated limits, not a claim that the literature has no such measurement.</p>
+                <button type="button" id="featured-question" class="featured-question"></button>
+                <label for="question-select">Questions by topic</label>
+                <select id="question-select">
+                    <option value="">Choose a question</option>
+                    <optgroup label="Chemical species and pK data">
+                        <option value="How many hydrogen bonds can an ethylene glycol molecule accept and donate?">How many hydrogen bonds can an ethylene glycol molecule accept and donate?</option>
+                        <option value="Find all uses of 3-amino-2-propanol">Find all uses of 3-amino-2-propanol</option>
+                        <option value="Show me all species with molecular formula C6H8O6">Show me all species with molecular formula C6H8O6</option>
+                        <option value="What are the pKa values for species with InChI string InChI=1S/C6H15N/c1-5(2)7-6(3)4/h5-7H,1-4H3?">What are the pKa values for species with InChI string InChI=1S/C6H15N/c1-5(2)7-6(3)4/h5-7H,1-4H3?</option>
+                        <option value="What pKa values are reported for propenoic acid?">What pKa values are reported for propenoic acid?</option>
+                        <option value="What are the pKa values of acid CCCC(=O)O?">What are the pKa values of acid CCCC(=O)O?</option>
+                        <option value="What pK values are reported for InChI=1S/C2H6N2/c1-2(3)4/h1H3,(H3,3,4)?">What pK values are reported for InChI=1S/C2H6N2/c1-2(3)4/h1H3,(H3,3,4)?</option>
+                        <option value="What is the temperature dependence of the pKa of acetic acid?">What is the temperature dependence of the pKa of acetic acid?</option>
+                        <option value="For perrin2, what is the temperature dependence of pKaH1?">For perrin2, what is the temperature dependence of pKaH1?</option>
+                        <option value="What species have pKa values reported at high pressures?">What species have pKa values reported at high pressures?</option>
+                        <option value="What species have the most pKaH values?">What species have the most pKaH values?</option>
+                        <option value="What are the ionic strengths associated with the pK values of methylamine?">What are the ionic strengths associated with the pK values of methylamine?</option>
+                        <option value="List all compounds with pK values that appear across multiple data sources.">List all compounds with pK values that appear across multiple data sources.</option>
+                        <option value="Which pK measurement methods are associated with “Uncertain” reliability assessments most often?">Which pK measurement methods are associated with “Uncertain” reliability assessments most often?</option>
+                        <option value="List all compounds that have both pKa and pKb measurements.">List all compounds that have both pKa and pKb measurements.</option>
+                        <option value="Which pK measurements are tagged Uncertain?">Which pK measurements are tagged Uncertain?</option>
+                        <option value="Which provenance references contribute to measurements for methylamine (InChI=1S/CH5N/c1-2/h2H2,1H3)?">Which provenance references contribute to measurements for methylamine (InChI=1S/CH5N/c1-2/h2H2,1H3)?</option>
+                        <option value="List all compounds studied by Perrin together with their counts of pK measurements.">List all compounds studied by Perrin together with their counts of pK measurements.</option>
+                        <option value="Which pK measurements carry an acidity label of “AH”?">Which pK measurements carry an acidity label of “AH”?</option>
+                    </optgroup>
+                    <optgroup label="Reaction mechanisms">
+                        <option value="Find mechanisms that include the reactions H + OH + M = H2O + M and HO2 + H = O + H2O">Find mechanisms that include the reactions H + OH + M = H2O + M and HO2 + H = O + H2O</option>
+                        <option value="List all mechanisms that involve O2 and Ar">List all mechanisms that involve O2 and Ar</option>
+                        <option value="Please compare the rate constant parameters of the reaction H2 + OH = H2O + H across all mechanisms it appears in.">Please compare the rate constant parameters of the reaction H2 + OH = H2O + H across all mechanisms it appears in.</option>
+                    </optgroup>
+                    <optgroup label="Computational chemistry">
+                        <option value="Compare zero-point energy of Ar calculated using CC-pVTZ vs CC-pVQZ basis set">Compare zero-point energy of Ar calculated using CC-pVTZ vs CC-pVQZ basis set</option>
+                        <option value="What are the LUMO and HOMO energies of H calculated at UB3LYP level of theory? Please also specify the basis set in the results.">What are the LUMO and HOMO energies of H calculated at UB3LYP level of theory? Please also specify the basis set in the results.</option>
+                        <option value="What are the rotational constants for H2O calculated at the RB3LYP level and CC-pVDZ basis set?">What are the rotational constants for H2O calculated at the RB3LYP level and CC-pVDZ basis set?</option>
+                    </optgroup>
+                    <optgroup label="Zeolites">
+                        <option value="List all zeolitic materials recorded for framework code AEN">List all zeolitic materials recorded for framework code AEN</option>
+                        <option value="Show me all zeolites with accessible area per cell greater than 500 Å² and occupiable volume per cell less than 200 Å³.">Show me all zeolites with accessible area per cell greater than 500 Å² and occupiable volume per cell less than 200 Å³.</option>
+                        <option value="What are zeolitic materials that take H2S as guest species?">What are zeolitic materials that take H2S as guest species?</option>
+                    </optgroup>
+                    <optgroup label="The same MOF in several databases">
+                        <option value="What are the average and variance of the pore limiting diameter for UiO-66?">What are the average and variance of the pore limiting diameter for UiO-66?</option>
+                        <option value="What identifiers, sources, space groups and topologies are recorded for DUT-67?">What identifiers, sources, space groups and topologies are recorded for DUT-67?</option>
+                        <option value="What topology does each source and method record for ZIF-8?">What topology does each source and method record for ZIF-8?</option>
+                        <option value="Which sources hold MOF-5 or IRMOF-1, how many records and frameworks does each have, and what pore properties and NIST CO2 isotherms do they report?">Which sources hold MOF-5 or IRMOF-1, how many records and frameworks does each have, and what pore properties and NIST CO2 isotherms do they report?</option>
+                        <option value="What pore-limiting diameter, largest free path diameter and largest cavity diameter are recorded for FIQCEN_clean_pacman, DB0-m2_o30_o30_f0_tbo and str_m2_o30_o30_tbo_sym.2?">What pore-limiting diameter, largest free path diameter and largest cavity diameter are recorded for FIQCEN_clean_pacman, DB0-m2_o30_o30_f0_tbo and str_m2_o30_o30_tbo_sym.2?</option>
+                        <option value="Which databases hold data on UiO-66, and what does each contribute?">Which databases hold data on UiO-66, and what does each contribute?</option>
+                        <option value="For ZIF-8 and HKUST-1, what net does each method give (CrystalNets all-node, MOFid)?">For ZIF-8 and HKUST-1, what net does each method give (CrystalNets all-node, MOFid)?</option>
+                        <option value="Is HKUST-1 water-stable? (also MOF-5 and ZIF-8)">Is HKUST-1 water-stable? (also MOF-5 and ZIF-8)</option>
+                        <option value="Where two databases give different pore limiting diameters for the same material, what does the release report: an average, one value, or none?">Where two databases give different pore limiting diameters for the same material, what does the release report: an average, one value, or none?</option>
+                        <option value="How is UiO-66 decomposed into building units, and what are its node and linker?">How is UiO-66 decomposed into building units, and what are its node and linker?</option>
+                        <option value="Which aliases does the release hold for HKUST-1, and which database uses each?">Which aliases does the release hold for HKUST-1, and which database uses each?</option>
+                        <option value="What linker SMILES are recorded for HKUST-1?">What linker SMILES are recorded for HKUST-1?</option>
+                    </optgroup>
+                    <optgroup label="Counting MOFs across databases">
+                        <option value="How many frameworks with experimental evidence contain copper?">How many frameworks with experimental evidence contain copper?</option>
+                        <option value="How many frameworks with experimental evidence have pcu topology, counted separately by source and method?">How many frameworks with experimental evidence have pcu topology, counted separately by source and method?</option>
+                        <option value="How many experimental-evidence frameworks in CoRE MOF 2019 or CoRE MOF 2025 have an accessible surface area of at least 2500 m2/g, by source and method?">How many experimental-evidence frameworks in CoRE MOF 2019 or CoRE MOF 2025 have an accessible surface area of at least 2500 m2/g, by source and method?</option>
+                        <option value="How many experimental-evidence frameworks have a zirconium node and a carboxylate linker in the same decomposition?">How many experimental-evidence frameworks have a zirconium node and a carboxylate linker in the same decomposition?</option>
+                        <option value="How many frameworks are in each provenance category, and how many structural representations do they have?">How many frameworks are in each provenance category, and how many structural representations do they have?</option>
+                        <option value="How many Cu MOFs can be found from the open databases alone?">How many Cu MOFs can be found from the open databases alone?</option>
+                        <option value="Which Zn-containing MOFs are available, grouped by source database?">Which Zn-containing MOFs are available, grouped by source database?</option>
+                        <option value="Which Zn-containing MOFs come from CoRE databases, and how do their source statistics compare with all Zn MOFs?">Which Zn-containing MOFs come from CoRE databases, and how do their source statistics compare with all Zn MOFs?</option>
+                        <option value="Which MOFs have the same topology as ZIF-8?">Which MOFs have the same topology as ZIF-8?</option>
+                        <option value="Which MOFs share the terephthalate (BDC) linker with UiO-66 but have a different metal node?">Which MOFs share the terephthalate (BDC) linker with UiO-66 but have a different metal node?</option>
+                        <option value="How many materials contain both Zr and Hf?">How many materials contain both Zr and Hf?</option>
+                    </optgroup>
+                    <optgroup label="Measured, simulated and predicted values on the same MOF">
+                        <option value="How many frameworks have a reported water-stability label of 3 or 4, by source and method?">How many frameworks have a reported water-stability label of 3 or 4, by source and method?</option>
+                        <option value="For each simulated source, scenario and provenance, what is the highest CO2/N2 mixture uptake, how many frameworks are included, and how many take up at least 2 mmol/g?">For each simulated source, scenario and provenance, what is the highest CO2/N2 mixture uptake, how many frameworks are included, and how many take up at least 2 mmol/g?</option>
+                        <option value="How many retained NIST CO2 curves are ready to compare with a pure-gas ARC-MOF simulation at about 0.15 bar near room temperature on the same uptake basis?">How many retained NIST CO2 curves are ready to compare with a pure-gas ARC-MOF simulation at about 0.15 bar near room temperature on the same uptake basis?</option>
+                        <option value="For MOFs that WS24 measures as water-stable, how often does CoRE MOF 2025&#x27;s predicted label (above 0.5) agree?">For MOFs that WS24 measures as water-stable, how often does CoRE MOF 2025&#x27;s predicted label (above 0.5) agree?</option>
+                        <option value="How many MOFs have both a measured water-stability label and a measured decomposition temperature?">How many MOFs have both a measured water-stability label and a measured decomposition temperature?</option>
+                        <option value="Which MOFs flagged as possibly biocompatible have a measured water-stability label, and which of them are water-stable?">Which MOFs flagged as possibly biocompatible have a measured water-stability label, and which of them are water-stable?</option>
+                        <option value="For refcodes in both CoRE MOF 2019 and CoRE MOF 2025, how often does the topology agree, by the method each reports?">For refcodes in both CoRE MOF 2019 and CoRE MOF 2025, how often does the topology agree, by the method each reports?</option>
+                        <option value="What thermal-stability values exist for UiO-66, and which are measured?">What thermal-stability values exist for UiO-66, and which are measured?</option>
+                        <option value="Which Zr MOFs without a measured water-stability label are likely water-stable and have good CO₂ uptake?">Which Zr MOFs without a measured water-stability label are likely water-stable and have good CO₂ uptake?</option>
+                        <option value="Which Zn MOFs in CoRE MOF 2025 have a predicted water-stability above 0.5 and a largest cavity diameter above 10 Å?">Which Zn MOFs in CoRE MOF 2025 have a predicted water-stability above 0.5 and a largest cavity diameter above 10 Å?</option>
+                    </optgroup>
+                    <optgroup label="Experimental and hypothetical MOFs">
+                        <option value="What is the highest ordinary Boyd–Woo CO2 uptake at 0.15 bar and 298 K, in mmol/g?">What is the highest ordinary Boyd–Woo CO2 uptake at 0.15 bar and 298 K, in mmol/g?</option>
+                        <option value="In Boyd–Woo, how strongly does each pore metric rank with CO2 uptake at 0.15 bar and 298 K?">In Boyd–Woo, how strongly does each pore metric rank with CO2 uptake at 0.15 bar and 298 K?</option>
+                        <option value="What CO₂ uptake at 0.15 bar and 298 K does the Boyd–Woo database give for the unfunctionalised str_m3_o2_o8_pcu?">What CO₂ uptake at 0.15 bar and 298 K does the Boyd–Woo database give for the unfunctionalised str_m3_o2_o8_pcu?</option>
+                        <option value="How many structures does ARC-MOF contain, experimental and hypothetical?">How many structures does ARC-MOF contain, experimental and hypothetical?</option>
+                        <option value="In the Boyd–Woo database, which functional groups raise CO₂ uptake (0.15 bar, 298 K) compared with the unfunctionalised parent, by the median ratio per group?">In the Boyd–Woo database, which functional groups raise CO₂ uptake (0.15 bar, 298 K) compared with the unfunctionalised parent, by the median ratio per group?</option>
+                        <option value="Is ARC-MOF DB0-m2_o3_o14_f0_pcu.sym.65 the same structure as the Boyd–Woo str_m2_o3_o14_pcu_sym.65?">Is ARC-MOF DB0-m2_o3_o14_f0_pcu.sym.65 the same structure as the Boyd–Woo str_m2_o3_o14_pcu_sym.65?</option>
+                        <option value="Which hypothetical MOFs have since been synthesised?">Which hypothetical MOFs have since been synthesised?</option>
+                        <option value="How many hypothetical structures share an exact MOFid with a structure in another hypothetical database?">How many hypothetical structures share an exact MOFid with a structure in another hypothetical database?</option>
+                        <option value="Which hypothetical entries carry a CSD refcode, and are they synthesised or only built from that MOF?">Which hypothetical entries carry a CSD refcode, and are they synthesised or only built from that MOF?</option>
+                        <option value="What net does each database give for the Boyd–Woo str_m5_o16_o16_sra_sym.77?">What net does each database give for the Boyd–Woo str_m5_o16_o16_sra_sym.77?</option>
+                        <option value="How many hypothetical MOFs have the same topology as MIL-53?">How many hypothetical MOFs have the same topology as MIL-53?</option>
+                        <option value="How many Boyd–Woo structures are built on the pcu net?">How many Boyd–Woo structures are built on the pcu net?</option>
+                        <option value="For hypothetical structures designed on the pcu net, which node and linker specification was used for str_m3_o2_o8_pcu?">For hypothetical structures designed on the pcu net, which node and linker specification was used for str_m3_o2_o8_pcu?</option>
+                        <option value="What relationships does the release record between ARC-MOF DB0-m2_o3_o14_f0_pcu.sym.65 and other structures?">What relationships does the release record between ARC-MOF DB0-m2_o3_o14_f0_pcu.sym.65 and other structures?</option>
+                        <option value="How many linkers does each decomposition method find in experimental frameworks and in hypothetical frameworks?">How many linkers does each decomposition method find in experimental frameworks and in hypothetical frameworks?</option>
+                        <option value="For generated structures, does each topology method give the net that appears in the name?">For generated structures, does each topology method give the net that appears in the name?</option>
+                    </optgroup>
+                    <optgroup label="Synthesis">
+                        <option value="What synthesis procedures are linked to ZIF-8, including source, temperature, solvents and method?">What synthesis procedures are linked to ZIF-8, including source, temperature, solvents and method?</option>
+                        <option value="How many Park procedures use water, no amide solvent, and a temperature between 20 and 100 C, and from how many papers?">How many Park procedures use water, no amide solvent, and a temperature between 20 and 100 C, and from how many papers?</option>
+                        <option value="Which solvents and temperature does Park et al. give for the synthesis of MOF-5?">Which solvents and temperature does Park et al. give for the synthesis of MOF-5?</option>
+                        <option value="Do Park et al. and SynMOF give the same synthesis conditions (solvent, temperature) for the same MOF?">Do Park et al. and SynMOF give the same synthesis conditions (solvent, temperature) for the same MOF?</option>
+                        <option value="Which reagents and metal products does the release record for the Park procedures for MOF-5?">Which reagents and metal products does the release record for the Park procedures for MOF-5?</option>
+                        <option value="How many synthesis procedures are recorded for Zr MOFs, and how many distinct Zr materials do they cover?">How many synthesis procedures are recorded for Zr MOFs, and how many distinct Zr materials do they cover?</option>
+                        <option value="How many synthesis procedures, inputs and chemicals does each dataset record, by chemical role?">How many synthesis procedures, inputs and chemicals does each dataset record, by chemical role?</option>
+                        <option value="How many heating steps does each synthesis dataset record, and what temperatures in degrees Celsius do they use?">How many heating steps does each synthesis dataset record, and what temperatures in degrees Celsius do they use?</option>
+                        <option value="For SynMOF, which solvents are used for each framework metal with at least 10 procedures, and what mole ratios are reported?">For SynMOF, which solvents are used for each framework metal with at least 10 procedures, and what mole ratios are reported?</option>
+                        <option value="What text-mining fixes and flags does the graph record for synthesis?">What text-mining fixes and flags does the graph record for synthesis?</option>
+                    </optgroup>
+                    <optgroup label="One value from one database">
+                        <option value="How many frameworks have a reported decomposition temperature above 400 C, by source and method?">How many frameworks have a reported decomposition temperature above 400 C, by source and method?</option>
+                        <option value="What space group does QMOF give for HKUST-1?">What space group does QMOF give for HKUST-1?</option>
+                        <option value="What band gap does QMOF report for MOF-5, and how was it computed?">What band gap does QMOF report for MOF-5, and how was it computed?</option>
+                        <option value="What decomposition temperature does MOFSimplify give for HKUST-1?">What decomposition temperature does MOFSimplify give for HKUST-1?</option>
+                        <option value="What water-stability label does WS24 give ZIF-8, and was acid or base stability tested?">What water-stability label does WS24 give ZIF-8, and was acid or base stability tested?</option>
+                        <option value="Which publication (DOI) does CoRE MOF 2025 give for DUT-67?">Which publication (DOI) does CoRE MOF 2025 give for DUT-67?</option>
+                        <option value="Does CoRE MOF 2019 record open metal sites for HKUST-1?">Does CoRE MOF 2019 record open metal sites for HKUST-1?</option>
+                        <option value="Is MOF-5 interpenetrated according to CoRE MOF 2025?">Is MOF-5 interpenetrated according to CoRE MOF 2025?</option>
+                        <option value="Which gases does NIST ISODB hold isotherms for on HKUST-1?">Which gases does NIST ISODB hold isotherms for on HKUST-1?</option>
+                        <option value="In what units are the NIST CO₂ uptakes for HKUST-1 reported?">In what units are the NIST CO₂ uptakes for HKUST-1 reported?</option>
+                        <option value="For HKUST-1 CO₂ isotherms in NIST ISODB, how many report excess uptake, how many absolute, and how many state neither?">For HKUST-1 CO₂ isotherms in NIST ISODB, how many report excess uptake, how many absolute, and how many state neither?</option>
+                        <option value="Does NIST ISODB hold any CO₂/N₂ mixture isotherms for Mg-MOF-74, and what are the component compositions?">Does NIST ISODB hold any CO₂/N₂ mixture isotherms for Mg-MOF-74, and what are the component compositions?</option>
+                        <option value="Is the CoRE MOF 2025 structure for ZIF-8 the deposited structure, a cleaned one, or an optimised one?">Is the CoRE MOF 2025 structure for ZIF-8 the deposited structure, a cleaned one, or an optimised one?</option>
+                        <option value="What is the N₂ uptake of ZIF-8 at 77 K and 1 bar in the release?">What is the N₂ uptake of ZIF-8 at 77 K and 1 bar in the release?</option>
+                    </optgroup>
+                    <optgroup label="How the release stores values">
+                        <option value="For a mixture isotherm in the release, is the pressure the total pressure or the CO₂ partial pressure?">For a mixture isotherm in the release, is the pressure the total pressure or the CO₂ partial pressure?</option>
+                        <option value="Which SMILES namespaces appear in the release, and which database uses each?">Which SMILES namespaces appear in the release, and which database uses each?</option>
+                        <option value="How many QMOF structures keep hydrogens as deposited, and how many have hydrogens added?">How many QMOF structures keep hydrogens as deposited, and how many have hydrogens added?</option>
+                        <option value="Which databases share structures with QMOF, and does that mean their values can be compared directly?">Which databases share structures with QMOF, and does that mean their values can be compared directly?</option>
+                        <option value="Which databases in the release may be redistributed, and which are restricted?">Which databases in the release may be redistributed, and which are restricted?</option>
+                        <option value="List the property kinds recorded for UiO-66 with their units, and the OM unit each maps to.">List the property kinds recorded for UiO-66 with their units, and the OM unit each maps to.</option>
+                        <option value="Which release of ARC-MOF is loaded, and what is the checksum of the source file?">Which release of ARC-MOF is loaded, and what is the checksum of the source file?</option>
+                        <option value="How many QMOF entries belong to no provider collection?">How many QMOF entries belong to no provider collection?</option>
+                        <option value="What is each property&#x27;s canonical unit, and which OM unit does that symbol map to?">What is each property&#x27;s canonical unit, and which OM unit does that symbol map to?</option>
+                        <option value="Which values had their unit changed from the one the source gave, by dataset and property, and what are both OM units?">Which values had their unit changed from the one the source gave, by dataset and property, and what are both OM units?</option>
+                        <option value="How many values were derived from each source release?">How many values were derived from each source release?</option>
+                        <option value="How many structures have a file checksum, and how many distinct checksums are there?">How many structures have a file checksum, and how many distinct checksums are there?</option>
+                    </optgroup>
+                    <optgroup label="Checks on the data">
+                        <option value="In each source and method, how many geometry profiles have pore diameters out of the order the definitions allow?">In each source and method, how many geometry profiles have pore diameters out of the order the definitions allow?</option>
+                        <option value="Which materials have a CrystalNets assignment that did not complete, and what does the release say about their net?">Which materials have a CrystalNets assignment that did not complete, and what does the release say about their net?</option>
+                        <option value="How many linker SMILES in CoRE MOF 2025 fail to parse or fail RDKit sanitisation?">How many linker SMILES in CoRE MOF 2025 fail to parse or fail RDKit sanitisation?</option>
+                        <option value="How many structures are not three-dimensionally periodic, or have an unconfirmed dimensionality?">How many structures are not three-dimensionally periodic, or have an unconfirmed dimensionality?</option>
+                        <option value="Which structures carry a quality warning, and how many are there per database?">Which structures carry a quality warning, and how many are there per database?</option>
+                        <option value="How many topology claims does each dataset and method record with a usable net, and how many without?">How many topology claims does each dataset and method record with a usable net, and how many without?</option>
+                    </optgroup>
+                    <optgroup label="Questions with no answer in the data">
+                        <option value="How many linked NIST CO2 curves for DUT-67 are retained, and from how many papers?">How many linked NIST CO2 curves for DUT-67 are retained, and from how many papers?</option>
+                        <option value="Which paper does SynMOF cite for the synthesis of UiO-66?">Which paper does SynMOF cite for the synthesis of UiO-66?</option>
+                        <option value="What is the measured band gap of UiO-66?">What is the measured band gap of UiO-66?</option>
+                        <option value="Is the Boyd–Woo structure str_m3_o2_o8_pcu water-stable?">Is the Boyd–Woo structure str_m3_o2_o8_pcu water-stable?</option>
+                        <option value="For the SynMOF procedure for UiO-66, list the steps in order with temperatures and durations.">For the SynMOF procedure for UiO-66, list the steps in order with temperatures and durations.</option>
+                        <option value="What is the water stability of a MOF called ZZZ-999?">What is the water stability of a MOF called ZZZ-999?</option>
+                    </optgroup>
+                </select></section>
 
         </div>
     </main>
@@ -459,6 +307,9 @@
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js" type="text/javascript"></script>
     <script src="https://cdn.plot.ly/plotly-2.30.0.min.js" type="text/javascript"></script>
     <script src="https://openlayers.org/en/v4.6.5/build/ol.js" type="text/javascript"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+    <script src="./static/js/rich_table.js" type="text/javascript"></script>
     <script src="/demos/zaha/static/js/accordian.js" type="text/javascript"></script>
     <script src="./static/js/script.js" type="text/javascript"></script>
 </body>

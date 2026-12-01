@@ -1,0 +1,1 @@
+SELECT count(DISTINCT n.framework_id) frameworks FROM mofs_qa.chemistry n JOIN mofs_qa.frameworks m USING(framework_id) WHERE m.experimental_evidence AND n.namespace='smiles:nodes' AND position('[Zr' in n.value)>0
